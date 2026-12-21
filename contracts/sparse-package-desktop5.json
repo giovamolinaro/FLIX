@@ -1,0 +1,14 @@
+{
+  "schema": "flix-sparse-package/1",
+  "identityName": "Flix.ShellModern.Candidate.06C",
+  "peMsixIdentity": {
+    "publisher": "CN=FLIX-LAB-06C-CANDIDATE",
+    "packageName": "Flix.ShellModern.Candidate.06C",
+    "applicationId": "FlixShellModern06C"
+  },
+  "installerTrackVersion": "1.0.2.0",
+  "processorArchitecture": "x64",
+  "externalLocation": "%LOCALAPPDATA%\\Programs\\Flix",
+  "registerCommandTemplate": "Add-AppxPackage -Register -Path \"{sparseMsix}\" -ExternalLocation \"{externalRoot}\"",
+  "reference": "https://learn.microsoft.com/en-us/windows/apps/desktop/modernize/grant-identity-to-nonpackaged-apps"
+}

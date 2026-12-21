@@ -18,9 +18,9 @@ jobs:
       - name: Source and history privacy patterns
         shell: pwsh
         run: ./scripts/Audit-Repository.ps1
-      - name: Build
-        run: dotnet build src/Flix/Flix.csproj -c Release --no-restore
+      - name: Build (LAB)
+        run: dotnet build src/Flix/Flix.csproj -c Release --no-restore -p:FlixLabBuild=true
       - name: Input, policy and audio checks
-        run: src/Flix/bin/Release/net10.0-windows/Flix.exe --test-input --evidence evidence/ci
+        run: src/Flix/bin-lab/Release/Flix.exe --test-input --evidence evidence/ci
 # Full conversion tests also require Pandoc and LibreOffice.
 # CI does not install them, configure startup, or publish binaries.

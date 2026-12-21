@@ -25,6 +25,7 @@ internal static class ConversionEngine
                 {
                     token.ThrowIfCancellationRequested();
                     string stepLabel = Path.GetFileName(source) + " → " + format;
+                    ConversionDiagnostics.Log("conversion.step.start", new { source, format });
                     progress?.Invoke(stepLabel);
                     int basePct = (int)Math.Round(completedUnits * 100.0 / totalUnits);
                     percentProgress?.Invoke(Math.Clamp(basePct, 2, 95), stepLabel);
@@ -34,20 +35,29 @@ internal static class ConversionEngine
                         string ext = Path.GetExtension(source).ToLowerInvariant();
                         bool isMedia = Policy.Audio.Contains(ext) || Policy.Video.Contains(ext);
                         long maxBytes = isMedia ? 2048L * 1024 * 1024 : 100L * 1024 * 1024;
-                        if (!File.Exists(source) || new FileInfo(source).Length > maxBytes)
+                        using var guard = PathGuard.Open(source);
+                        PathGuard.NoteCheckpoint(guard, "after-capture");
+                        if (guard.Length > maxBytes)
                             throw new IOException(isMedia ? "File assente o oltre il limite di 2 GiB." : "File assente o oltre il limite di 100 MiB.");
                         if (Policy.ReadFiles(new System.Windows.DataObject(System.Windows.DataFormats.FileDrop, new[] { source })).Length == 0)
                             throw new IOException("Sorgente non locale, non disponibile o non sicura.");
-                        ValidateContainer(source);
-                        string parent = Path.GetDirectoryName(Path.GetFullPath(source))!, job = Path.Combine(parent, ".flix-job-" + Guid.NewGuid().ToString("N"));
+                        if (ext is ".docx" or ".epub" or ".odt")
+                        {
+                            using var container = new MemoryStream(guard.ReadAllBytes(), false);
+                            ValidateContainer(container, ext);
+                        }
+                        string parent = guard.ParentPath, job = Path.Combine(parent, ".flix-job-" + Guid.NewGuid().ToString("N"));
                         Directory.CreateDirectory(job);
                         try
                         {
+                            guard.BindJob(job);
                             var staged = new List<string>();
                             if (Policy.Images.Contains(ext))
                             {
                                 percentProgress?.Invoke(Math.Clamp(basePct + 25 / totalUnits, 10, 90), stepLabel);
-                                using var bitmap = ReadImage(source);
+                                guard.Recheck();
+                                PathGuard.NoteCheckpoint(guard, "before-read");
+                                using var bitmap = ReadImage(guard.ReadAllBytes());
                                 string output = Path.Combine(job, "output." + Extension(format));
                                 if (format == "PDF") ImagePdf(bitmap, output); else WriteImage(bitmap, output, format);
                                 staged.Add(output);
@@ -56,12 +66,16 @@ internal static class ConversionEngine
                             {
                                 percentProgress?.Invoke(Math.Clamp(basePct + 35 / totalUnits, 15, 92), stepLabel);
                                 string output = Path.Combine(job, "output." + Extension(format));
+                                guard.Recheck();
+                                PathGuard.NoteCheckpoint(guard, "before-read");
                                 DataTools.Convert(source, format, output);
                                 staged.Add(output);
                             }
                             else if (isMedia)
                             {
                                 string output = Path.Combine(job, "output." + Extension(format));
+                                guard.Recheck();
+                                PathGuard.NoteCheckpoint(guard, "before-process");
                                 await MediaTools.Convert(source, format, output, token, p =>
                                 {
                                     int mapped = (int)Math.Round((completedUnits + p / 100.0) * 100.0 / totalUnits);
@@ -72,8 +86,8 @@ internal static class ConversionEngine
                             else if ((ext == ".pdf" || Policy.Documents.Contains(ext)) && format is "PNG" or "JPG" or "WEBP")
                             {
                                 byte[] pdf;
-                                if (ext == ".pdf") pdf = File.ReadAllBytes(source);
-                                else { string intermediate = Path.Combine(job, "document.pdf"); if (ext == ".txt") TextPdf(DocumentTools.ReadText(source), intermediate); else { string copy = Path.Combine(job, "input" + ext); File.Copy(source, copy, false); await DocumentTools.Convert(copy, "PDF", intermediate, job, token); } pdf = File.ReadAllBytes(intermediate); }
+                                if (ext == ".pdf") { guard.Recheck(); PathGuard.NoteCheckpoint(guard, "before-read"); pdf = guard.ReadAllBytes(); }
+                                else { string intermediate = Path.Combine(job, "document.pdf"); guard.Recheck(); PathGuard.NoteCheckpoint(guard, "before-read"); if (ext == ".txt") TextPdf(DocumentTools.ReadText(source), intermediate); else { string copy = Path.Combine(job, "input" + ext); guard.CopyTo(copy); await DocumentTools.Convert(copy, "PDF", intermediate, job, token); } pdf = File.ReadAllBytes(intermediate); }
                                 int pages = PDFtoImage.Conversion.GetPageCount(pdf);
                                 if (pages > 200) throw new IOException("PDF oltre il limite di 200 pagine.");
                                 int page = 0;
@@ -93,16 +107,19 @@ internal static class ConversionEngine
                             else
                             {
                                 string output = Path.Combine(job, "output." + Extension(format));
-                                if (ext == ".txt" && format == "PDF") TextPdf(DocumentTools.ReadText(source), output);
+                                if (ext == ".txt" && format == "PDF") { guard.Recheck(); PathGuard.NoteCheckpoint(guard, "before-read"); TextPdf(DocumentTools.ReadText(source), output); }
                                 else
                                 {
                                     // Tools receive a private copy, never the original path.
-                                    string copy = Path.Combine(job, "input" + ext); File.Copy(source, copy, false);
+                                    string copy = Path.Combine(job, "input" + ext); guard.Recheck(); PathGuard.NoteCheckpoint(guard, "before-read"); guard.CopyTo(copy);
                                     await DocumentTools.Convert(copy, format, output, job, token);
                                 }
                                 staged.Add(output);
                             }
                             token.ThrowIfCancellationRequested();
+                            guard.Recheck();
+                            PathGuard.NoteCheckpoint(guard, "before-publish");
+                            guard.ReleaseJobHandles();
                             foreach (var file in staged) Validate(file, format);
                             var committed = new List<string>();
                             try
@@ -116,12 +133,18 @@ internal static class ConversionEngine
                             }
                             catch { foreach (var file in committed) File.Delete(file); throw; }
                             results.Add(new(source, format, committed.ToArray(), null));
-                            Evidence.Log("conversion.completed", new { source, format, outputs = committed });
+                            ConversionDiagnostics.Log("conversion.completed", new { source, format, outputs = committed });
                         }
-                        finally { if (Directory.Exists(job)) DeleteJob(job, parent); }
+                        finally
+                        {
+                            bool clean = guard.TryRecheck();
+                            guard.ReleaseAll();
+                            PathGuard.NoteCheckpoint(guard, "before-cleanup");
+                            if (clean) DeleteJob(job, parent);
+                        }
                     }
                     catch (OperationCanceledException) { throw; }
-                    catch (Exception ex) { results.Add(new(source, format, [], ex.Message)); Evidence.Log("conversion.failed", new { source, format, error = ex.Message }); }
+                    catch (Exception ex) { results.Add(new(source, format, [], ex.Message)); ConversionDiagnostics.Log("conversion.failed", new { source, format, error = ex.Message }); }
                     completedUnits++;
                     percentProgress?.Invoke((int)Math.Round(completedUnits * 100.0 / totalUnits), stepLabel);
                 }
@@ -138,6 +161,7 @@ internal static class ConversionEngine
             || !name.StartsWith(".flix-job-", StringComparison.Ordinal)
             || !Guid.TryParseExact(name[10..], "N", out _))
             throw new IOException("Refusing to clean an unowned temporary directory.");
+        PathGuard.EnsureCleanForDeletion(full);
         void Clean(string directory)
         {
             if ((File.GetAttributes(directory) & FileAttributes.ReparsePoint) != 0)
@@ -160,8 +184,13 @@ internal static class ConversionEngine
     }
     internal static void ValidateContainer(string source)
     {
-        if (Path.GetExtension(source).ToLowerInvariant() is not (".docx" or ".epub" or ".odt")) return;
-        using var zip = System.IO.Compression.ZipFile.OpenRead(source);
+        using var stream = File.OpenRead(source);
+        ValidateContainer(stream, Path.GetExtension(source));
+    }
+    internal static void ValidateContainer(Stream stream, string extension)
+    {
+        if (extension.ToLowerInvariant() is not (".docx" or ".epub" or ".odt")) return;
+        using var zip = new System.IO.Compression.ZipArchive(stream, System.IO.Compression.ZipArchiveMode.Read, leaveOpen: true);
         if (zip.Entries.Count > 4096) throw new IOException("Documento oltre il limite di 4096 elementi interni.");
         long expanded = 0;
         foreach (var entry in zip.Entries)
@@ -219,15 +248,15 @@ internal static class ConversionEngine
             mutex.Dispose();
         }
     }
-    internal static SKBitmap ReadImage(string source)
+    internal static SKBitmap ReadImage(string source) => ReadImage(File.ReadAllBytes(source));
+    internal static SKBitmap ReadImage(byte[] bytes)
     {
-        byte[] bytes = File.ReadAllBytes(source);
         using var data = SKData.CreateCopy(bytes);
         using var codec = SKCodec.Create(data);
         if (codec != null)
         {
             if ((long)codec.Info.Width * codec.Info.Height > 40_000_000) throw new IOException("Immagine oltre il limite di 40 megapixel.");
-            using var decoded = new SKBitmap(new SKImageInfo(codec.Info.Width, codec.Info.Height, SKColorType.Bgra8888, SKAlphaType.Premul));
+            using var decoded = new SKBitmap(new SKImageInfo(codec.Info.Width, codec.Info.Height, SKColorType.Bgra8888, SKAlphaType.Unpremul));
             var result = codec.GetPixels(decoded.Info, decoded.GetPixels());
             if (result != SKCodecResult.Success) throw new IOException("Immagine corrotta o incompleta: " + result);
             return Orient(decoded, codec.EncodedOrigin);
@@ -236,14 +265,14 @@ internal static class ConversionEngine
         var decoder = BitmapDecoder.Create(memory, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnDemand);
         var frame = decoder.Frames[0]; if ((long)frame.PixelWidth * frame.PixelHeight > 40_000_000) throw new IOException("Immagine oltre il limite di 40 megapixel.");
         var converted = new FormatConvertedBitmap(frame, PixelFormats.Bgra32, null, 0);
-        var bitmap = new SKBitmap(frame.PixelWidth, frame.PixelHeight, SKColorType.Bgra8888, SKAlphaType.Premul);
+        var bitmap = new SKBitmap(frame.PixelWidth, frame.PixelHeight, SKColorType.Bgra8888, SKAlphaType.Unpremul);
         converted.CopyPixels(new System.Windows.Int32Rect(0, 0, frame.PixelWidth, frame.PixelHeight), bitmap.GetPixels(), bitmap.ByteCount, bitmap.RowBytes);
         return bitmap;
     }
     static SKBitmap Orient(SKBitmap source, SKEncodedOrigin origin)
     {
         bool swap = (int)origin >= 5;
-        var destination = new SKBitmap(swap ? source.Height : source.Width, swap ? source.Width : source.Height, SKColorType.Bgra8888, SKAlphaType.Premul);
+        var destination = new SKBitmap(swap ? source.Height : source.Width, swap ? source.Width : source.Height, SKColorType.Bgra8888, SKAlphaType.Unpremul);
         float w = source.Width, h = source.Height;
         var m = SKMatrix.Identity;
         switch (origin)
@@ -270,11 +299,52 @@ internal static class ConversionEngine
             using var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None); encoded.SaveTo(stream); stream.Flush(true);
             return;
         }
-        using var bgra = new SKBitmap(bitmap.Width, bitmap.Height, SKColorType.Bgra8888, SKAlphaType.Premul);
-        using (var canvas = new SKCanvas(bgra)) canvas.DrawBitmap(bitmap, 0, 0, new SKSamplingOptions());
-        var source = BitmapSource.Create(bgra.Width, bgra.Height, 96, 96, PixelFormats.Bgra32, null, bgra.GetPixels(), bgra.ByteCount, bgra.RowBytes);
+        using var prepared = format switch
+        {
+            "BMP" => FlattenOnWhite(bitmap),
+            "TIFF" => CopyStraightBgra(bitmap),
+            "GIF" => FlattenPartialOnWhite(bitmap),
+            _ => throw new IOException("Encoder non supportato: " + format)
+        };
+        var source = BitmapSource.Create(prepared.Width, prepared.Height, 96, 96, PixelFormats.Bgra32, null, prepared.GetPixels(), prepared.ByteCount, prepared.RowBytes);
         BitmapEncoder encoder = format switch { "BMP" => new BmpBitmapEncoder(), "TIFF" => new TiffBitmapEncoder(), "GIF" => new GifBitmapEncoder(), _ => throw new IOException("Encoder non supportato: " + format) };
         encoder.Frames.Add(BitmapFrame.Create(source)); using var file = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None); encoder.Save(file); file.Flush(true);
+    }
+    static SKBitmap FlattenOnWhite(SKBitmap bitmap)
+    {
+        var flattened = new SKBitmap(bitmap.Width, bitmap.Height, SKColorType.Bgra8888, SKAlphaType.Opaque);
+        using var canvas = new SKCanvas(flattened);
+        canvas.Clear(SKColors.White);
+        canvas.DrawBitmap(bitmap, 0, 0, new SKSamplingOptions());
+        return flattened;
+    }
+    static SKBitmap CopyStraightBgra(SKBitmap bitmap)
+    {
+        var copy = new SKBitmap(bitmap.Width, bitmap.Height, SKColorType.Bgra8888, SKAlphaType.Unpremul);
+        using var canvas = new SKCanvas(copy);
+        canvas.DrawBitmap(bitmap, 0, 0, new SKSamplingOptions());
+        return copy;
+    }
+    static SKBitmap FlattenPartialOnWhite(SKBitmap bitmap)
+    {
+        var dest = new SKBitmap(bitmap.Width, bitmap.Height, SKColorType.Bgra8888, SKAlphaType.Unpremul);
+        SKColor[] colors = bitmap.Pixels;
+        for (int i = 0; i < colors.Length; i++)
+        {
+            SKColor color = colors[i];
+            if (color.Alpha == 0) colors[i] = SKColors.Transparent;
+            else if (color.Alpha == 255) colors[i] = color;
+            else
+            {
+                int keep = color.Alpha, cover = 255 - color.Alpha;
+                byte red = (byte)((color.Red * keep + 255 * cover) / 255);
+                byte green = (byte)((color.Green * keep + 255 * cover) / 255);
+                byte blue = (byte)((color.Blue * keep + 255 * cover) / 255);
+                colors[i] = new SKColor(red, green, blue, 255);
+            }
+        }
+        dest.Pixels = colors;
+        return dest;
     }
     internal static void ImagePdf(SKBitmap bitmap, string path)
     {
@@ -317,7 +387,7 @@ internal static class ConversionEngine
         else if (format is "PNG" or "JPG" or "WEBP" or "BMP" or "TIFF" or "GIF") { using var bitmap = ReadImage(path); if (bitmap.Width == 0) throw new IOException("Output immagine non valido."); }
         else if (format is "DOCX" or "EPUB" or "ODT") { using var zip = System.IO.Compression.ZipFile.OpenRead(path); if (zip.Entries.Count == 0) throw new IOException("Documento vuoto."); }
         else if (format == "JSON") { using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllBytes(path)); }
-        else if (format == "XML") { _ = System.Xml.Linq.XDocument.Load(path); }
+        else if (format == "XML") { _ = SafeXml.Load(path); }
         else if (format == "WAV")
         {
             byte[] header = new byte[12];

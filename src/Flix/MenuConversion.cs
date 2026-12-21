@@ -75,6 +75,17 @@ internal static class MenuConversion
                 if (count != 1) { error = count == 0 ? "Manca un file dopo --files." : "La conversione dal menu accetta un solo file."; return false; }
                 file = only;
             }
+#if FLIX_LAB
+            else if (arg.Equals("--evidence", StringComparison.Ordinal))
+            {
+                if (i + 1 >= args.Length || args[i + 1].StartsWith("--", StringComparison.Ordinal))
+                {
+                    error = "Manca il valore per --evidence.";
+                    return false;
+                }
+                i++;
+            }
+#endif
             else if (arg.StartsWith("--", StringComparison.Ordinal))
             {
                 error = "Opzione non compatibile con --convert-menu: " + arg;
@@ -103,21 +114,32 @@ internal static class MenuConversion
             error = "Percorso non ammesso. Indica un file locale completo, non un percorso di rete.";
             return false;
         }
-        if (!File.Exists(path)) { error = "File non trovato."; return false; }
+        try { PathGuard.Validate(path); }
+        catch (PathGuard.Rejection ex)
+        {
+            error = ex.Reason == PathGuard.Reason.Reparse
+                ? PathGuard.ReparseMessage
+                : ex.Win32 is 2 or 3 ? "File non trovato." : "File non disponibile o non ammesso.";
+            return false;
+        }
         string[] accepted;
         try { accepted = Policy.ReadFiles(new DataObject(DataFormats.FileDrop, new[] { path })); }
         catch (Exception) { error = "File non disponibile o non ammesso."; return false; }
         if (accepted.Length != 1) { error = "File non disponibile o non ammesso."; return false; }
         string full = accepted[0];
-        var snapshot = engines ?? ContextMenuCatalog.EngineSnapshot.Detected;
-        string[] outputs = Policy.Outputs(new[] { full }, snapshot.Pandoc, snapshot.Office, snapshot.Ffmpeg);
-        var entry = ContextMenuCatalog.ForFile(full, snapshot).FirstOrDefault(item => item.TargetFormat.Equals(raw.Format, StringComparison.OrdinalIgnoreCase));
-        if (entry == null || !outputs.Contains(entry.TargetFormat))
+        if (!ConversionPlanner.IsCatalogFormat(full, raw.Format))
         {
             error = "Formato non disponibile per questo file: " + raw.Format.ToUpperInvariant() + ".";
             return false;
         }
-        canonical = new Request(entry.TargetFormat, full);
+        var catalogEntry = ContextMenuCatalog.ForFile(full, M7MenuCatalogIdentity.VisibilityEngines)
+            .FirstOrDefault(item => item.TargetFormat.Equals(raw.Format, StringComparison.OrdinalIgnoreCase));
+        if (catalogEntry == null)
+        {
+            error = "Formato non disponibile per questo file: " + raw.Format.ToUpperInvariant() + ".";
+            return false;
+        }
+        canonical = new Request(catalogEntry.TargetFormat, full);
         return true;
     }
 
@@ -172,6 +194,7 @@ internal static class MenuConversion
             return invalid;
         }
         notify(StartedMessage(request.Format));
+        ConversionDiagnostics.Log("conversion.start", new { file = request.File, format = request.Format });
         ConversionResult result;
         try { result = await convert(request.File, request.Format, token); }
         catch (OperationCanceledException)

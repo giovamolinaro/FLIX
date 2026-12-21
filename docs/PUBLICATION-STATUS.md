@@ -6,8 +6,10 @@ This file records four different lines. They must not be read as one:
 | --- | --- |
 | **Latest upstream public release** | **FLIP v0.6.1 — AURA Edition** on [`thetinyfoundry/FLIP`](https://github.com/thetinyfoundry/FLIP), published 2026-11-20T14:16:08Z. A public release, not a prerelease. Not a release of this fork, not branch `sviluppo-personalizzato`, and not FLIX. |
 | **Historical base of this fork** | **FLIP 0.5.1**, the documented package of this lineage. Local validation record: 12 November 2026. Upstream publication of that release: 2026-11-11T23:45:12Z. |
-| **Unreleased development branch** | Branch `sviluppo-personalizzato` at `e6cfcf049277a30f93f8842a5f5769f0af01d697`, through milestone M5.4. Consolidated on the remote development branch. Not a GitHub Release. |
-| **Working tree** | **FLIX** in this working tree: `Flix.exe` and **Converti con FLIX**. Not a downloadable release. M7 has not started. |
+| **Unreleased development branch** | Branch `sviluppo-personalizzato` consolidated at `6599ca5713199f06ac3b628d37d5af0b05e7e209`. The earlier M5.4 point on this branch remains `e6cfcf049277a30f93f8842a5f5769f0af01d697`. Not a GitHub Release. Formal conversion catalog E.2.8: 313/313 PASS on family collaudo baselines (Flip-Lab, 27 Nov 2026); working tree may include E.2.7-E27 XML hardening not yet released. |
+| **Working tree** | **FLIX** in this working tree: `Flix.exe` and **Converti con FLIX**. Remote `giovamolinaro/FLIX`. Local folder `PROGETTI CURSOR\FLIX`. The GitHub rename and the local rename are done. Not a downloadable release. FLIX-FINAL-VALIDATION remains open until the FlipLab collaudo. **PUBLIC_RELEASE: NO-GO.** |
+| **Distribution strategy (G-220)** | **Full MSIX** (Isolation A LAB profile) approved as **primary** target; Inno/Sparse **suspended** as primary. Production MSIX identity, signing, and channel **not decided**. Feasibility only: STEP 219 (not public qualification). |
+| **Baseline protection (G-BASELINE)** | G-BASELINE.1 historical procedural FAIL; **G-BASELINE.2 PASS** (2026-12-11 checkpoint in Flip-Lab). |
 
 The 12 November 2026 date is the local record of the 0.5.1 package, the calendar day in Italy of the publication at 2026-11-11T23:45:12Z. Later sections describe unpublished development work at a later commit. They do not replace the 0.5.1 package and they do not adopt the upstream AURA releases. A commit or push on the development branch is not a GitHub Release.
 
@@ -19,9 +21,9 @@ Public GitHub Releases verified on [`thetinyfoundry/FLIP`](https://github.com/th
 - [`v0.6.0`](https://github.com/thetinyfoundry/FLIP/releases/tag/v0.6.0), FLIP v0.6.0 — AURA Edition, published 2026-11-19T22:44:58Z.
 - [`v0.6.1`](https://github.com/thetinyfoundry/FLIP/releases/tag/v0.6.1), FLIP v0.6.1 — AURA Edition, published 2026-11-20T14:16:08Z.
 
-v0.6.1 is the latest upstream public release verified in this note. It is not a release of fork [`giovamolinaro/FLIP`](https://github.com/giovamolinaro/FLIP), not a release of `sviluppo-personalizzato`, and not FLIX. AURA functionality does not enter this branch or FLIX automatically. This file does not describe those upstream functions as implemented here.
+v0.6.1 is the latest upstream public release verified in this note. It is not a release of fork [`giovamolinaro/FLIX`](https://github.com/giovamolinaro/FLIX), not a release of `sviluppo-personalizzato`, and not FLIX. The GitHub rename of this fork is done. AURA functionality does not enter this branch or FLIX automatically. This file does not describe those upstream functions as implemented here.
 
-The fork has no GitHub Releases and no tags. Fork `main` is `8133a4ded576659763fb274cdba06fb423030f83`. Branch `sviluppo-personalizzato` on that fork is `e6cfcf049277a30f93f8842a5f5769f0af01d697`.
+The fork has no GitHub Releases and no tags. Fork `main` is `8133a4ded576659763fb274cdba06fb423030f83`. Branch `sviluppo-personalizzato` on that fork is `6599ca5713199f06ac3b628d37d5af0b05e7e209`. The local folder is `PROGETTI CURSOR\FLIX`.
 
 The git tag `v0.5.1` points to `610de131ba150b17ab66ab7570ee8021f0bfa199`. The v0.5.1 GitHub Release field `target_commitish` is `8133a4ded576659763fb274cdba06fb423030f83`, the same object as this fork's `main`. Those two commits are not the same object. The GitHub compare API reports no common ancestor between them. This file does not identify which of those commits produced the 0.5.1 binary.
 
@@ -84,9 +86,9 @@ M5.4 is not a public release. It has no approved distribution version. This file
 
 ## Current working tree — FLIX
 
-**FLIX** is the product identity in this working tree: `src/Flix/Flix.csproj`, namespace `Flix`, executable `Flix.exe`, Explorer command **Converti con FLIX**. It is not a downloadable release. The remote repository is still named FLIP. The historical package and the upstream releases keep the names they were published under.
+**FLIX** is the product identity in this working tree: `src/Flix/Flix.csproj`, namespace `Flix`, executable `Flix.exe`, Explorer command **Converti con FLIX**. It is not a downloadable release. The remote repository is `giovamolinaro/FLIX`. The local folder is `PROGETTI CURSOR\FLIX`. The GitHub rename and the local rename are done. The historical package and the upstream releases keep the names they were published under.
 
-The wheel, tray, resident host, mutexes and named pipes are not in the running process. Their removal is **M6**, present in this working tree and not a public release. **M7**, the Setup Manager, has not started. There is no FLIX installer in this tree.
+The wheel, tray, resident host, mutexes and named pipes are not in the running process. Their removal is **M6**, present in this working tree and not a public release. **FLIX-FINAL-VALIDATION** remains open until the FlipLab collaudo. **M7**, the Setup Manager, is present in the code and has been tested within its historical laboratory scope, with documented limitations and anomalies. The Inno/Sparse installer path is suspended as the primary distribution strategy; Full MSIX is the approved direction, not yet qualified for production.
 
 Binding direction: [docs/FINAL-ARCHITECTURE.md](FINAL-ARCHITECTURE.md). Implemented architecture: [ARCHITECTURE.md](../ARCHITECTURE.md). Sequence: [ROADMAP.md](../ROADMAP.md).
 
@@ -97,8 +99,9 @@ Binding direction: [docs/FINAL-ARCHITECTURE.md](FINAL-ARCHITECTURE.md). Implemen
 | **M5.5** | Document context menus, present in the working tree. Not a public release. |
 | **M5.6** | The M6 Explorer run covered five conversions, cancellation, interprocess concurrency and menu removal. A hand run of every destination is still open. |
 | **M6** | Legacy infrastructure removed from the running process in the working tree. Not a public release. |
-| **M7** | Setup Manager. Not started. |
-| Global icon revision | The parent uses the approved XF monogram. Destination icons are the existing premium artwork under `flix-menu-*`. |
+| **M7** | Setup Manager present and tested within its historical laboratory scope; not fully qualified for production. Inno/Sparse suspended as the primary distribution strategy. |
+| **FLIX-FINAL-VALIDATION** | Open until the real FlipLab collaudo. Not a public release. |
+| Global icon revision | The dark-theme XF monogram and redrawn premium frames at 16, 20 and 24 belong to the historical branding. Automatic light/dark ink is blocked for a static `Icon` value. In the current working tree, `src/Flix/flix-xf.ico` is deleted and `src/Flix/flix.ico` is untracked. Current branding remains VERIFY (G-VIS-ICO open); no final icon approval or Explorer visual PASS is claimed. |
 
 ## Verification sources
 

@@ -12,78 +12,8 @@ namespace Flix;
 
 internal static class MediaTools
 {
-    static string? FindFfmpeg(string localAppData)
-    {
-        var local = Path.Combine(AppContext.BaseDirectory, "tools", "ffmpeg.exe");
-        if (File.Exists(local)) return local;
-
-        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
-        {
-            if (!File.Exists(Path.Combine(dir.FullName, "Flix.csproj"))) continue;
-            string? root = dir.Parent?.Parent?.FullName;
-            if (root != null)
-            {
-                var bundled = Path.Combine(root, "tools", "ffmpeg", "ffmpeg.exe");
-                if (File.Exists(bundled)) return bundled;
-            }
-            break;
-        }
-
-        string? pathEnv = Environment.GetEnvironmentVariable("PATH");
-        if (!string.IsNullOrWhiteSpace(pathEnv))
-        {
-            foreach (string entry in pathEnv.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-            {
-                try
-                {
-                    string candidate = Path.Combine(entry, "ffmpeg.exe");
-                    if (File.Exists(candidate)) return candidate;
-                }
-                catch { }
-            }
-        }
-
-        try
-        {
-            string flixUserTools = Path.Combine(localAppData, "Flix", "tools", "ffmpeg.exe");
-            if (File.Exists(flixUserTools)) return flixUserTools;
-
-            string flixInstalledTools = Path.Combine(localAppData, "Programs", "Flix", "tools", "ffmpeg.exe");
-            if (File.Exists(flixInstalledTools)) return flixInstalledTools;
-
-            string legacyUserTools = Path.Combine(localAppData, LegacyIdentity.ProgramsFolderName, "tools", "ffmpeg.exe");
-            if (File.Exists(legacyUserTools)) return legacyUserTools;
-
-            string legacyInstalledTools = Path.Combine(localAppData, "Programs", LegacyIdentity.ProgramsFolderName, "tools", "ffmpeg.exe");
-            if (File.Exists(legacyInstalledTools)) return legacyInstalledTools;
-
-            string wingetLink = Path.Combine(localAppData, "Microsoft", "WinGet", "Links", "ffmpeg.exe");
-            if (File.Exists(wingetLink)) return wingetLink;
-
-            string wingetPkgs = Path.Combine(localAppData, "Microsoft", "WinGet", "Packages");
-            if (Directory.Exists(wingetPkgs))
-            {
-                foreach (string pkgDir in Directory.EnumerateDirectories(wingetPkgs, "*FFmpeg*", SearchOption.TopDirectoryOnly))
-                {
-                    var found = Directory.EnumerateFiles(pkgDir, "ffmpeg.exe", SearchOption.AllDirectories).FirstOrDefault();
-                    if (found != null) return found;
-                }
-            }
-        }
-        catch { }
-
-        foreach (var root in new[] { Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86) })
-        {
-            if (string.IsNullOrWhiteSpace(root)) continue;
-            string candidate = Path.Combine(root, "ffmpeg", "bin", "ffmpeg.exe");
-            if (File.Exists(candidate)) return candidate;
-        }
-
-        return null;
-    }
-
-    internal static readonly string? Ffmpeg = FindFfmpeg(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
-    internal static bool HasFfmpeg => Ffmpeg != null;
+    internal static string? Ffmpeg => EngineRuntime.Ffmpeg;
+    internal static bool HasFfmpeg => EngineRuntime.HasFfmpeg;
 
     static readonly Regex DurationRegex = new(@"Duration:\s*(\d{2}):(\d{2}):(\d{2}(?:\.\d+)?)", RegexOptions.Compiled | RegexOptions.CultureInvariant);
     static readonly Regex TimeRegex = new(@"time=(\d{2}):(\d{2}):(\d{2}(?:\.\d+)?)", RegexOptions.Compiled | RegexOptions.CultureInvariant);
@@ -353,7 +283,7 @@ internal static class DataTools
     {
         try
         {
-            var doc = XDocument.Parse(raw);
+            var doc = SafeXml.Parse(raw);
             return doc.Root == null ? new JsonObject() : XmlElementToJson(doc.Root);
         }
         catch (Exception ex)

@@ -1,0 +1,244 @@
+        <desktop6:Extension Category="windows.registry">
+          <desktop6:Registry>
+            <desktop6:Key Path="HKCR\.aac">
+              <desktop6:Value Name="" Value="Flix.File.aac" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\Flix.File.aac">
+              <desktop6:Value Name="" Value="Flix Shell Type" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\.avi">
+              <desktop6:Value Name="" Value="Flix.File.avi" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\Flix.File.avi">
+              <desktop6:Value Name="" Value="Flix Shell Type" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\.bmp">
+              <desktop6:Value Name="" Value="Flix.File.bmp" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\Flix.File.bmp">
+              <desktop6:Value Name="" Value="Flix Shell Type" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\.csv">
+              <desktop6:Value Name="" Value="Flix.File.csv" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\Flix.File.csv">
+              <desktop6:Value Name="" Value="Flix Shell Type" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\.docx">
+              <desktop6:Value Name="" Value="Flix.File.docx" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\Flix.File.docx">
+              <desktop6:Value Name="" Value="Flix Shell Type" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\.epub">
+              <desktop6:Value Name="" Value="Flix.File.epub" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\Flix.File.epub">
+              <desktop6:Value Name="" Value="Flix Shell Type" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\.fb2">
+              <desktop6:Value Name="" Value="Flix.File.fb2" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\Flix.File.fb2">
+              <desktop6:Value Name="" Value="Flix Shell Type" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\.flac">
+              <desktop6:Value Name="" Value="Flix.File.flac" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\Flix.File.flac">
+              <desktop6:Value Name="" Value="Flix Shell Type" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\.gif">
+              <desktop6:Value Name="" Value="Flix.File.gif" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\Flix.File.gif">
+              <desktop6:Value Name="" Value="Flix Shell Type" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\.htm">
+              <desktop6:Value Name="" Value="Flix.File.htm" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\Flix.File.htm">
+              <desktop6:Value Name="" Value="Flix Shell Type" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\.html">
+              <desktop6:Value Name="" Value="Flix.File.html" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\Flix.File.html">
+              <desktop6:Value Name="" Value="Flix Shell Type" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\.jpeg">
+              <desktop6:Value Name="" Value="Flix.File.jpeg" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\Flix.File.jpeg">
+              <desktop6:Value Name="" Value="Flix Shell Type" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\.jpg">
+              <desktop6:Value Name="" Value="Flix.File.jpg" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\Flix.File.jpg">
+              <desktop6:Value Name="" Value="Flix Shell Type" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\.json">
+              <desktop6:Value Name="" Value="Flix.File.json" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\Flix.File.json">
+              <desktop6:Value Name="" Value="Flix Shell Type" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\.m4a">
+              <desktop6:Value Name="" Value="Flix.File.m4a" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\Flix.File.m4a">
+              <desktop6:Value Name="" Value="Flix Shell Type" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\.m4v">
+              <desktop6:Value Name="" Value="Flix.File.m4v" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\Flix.File.m4v">
+              <desktop6:Value Name="" Value="Flix Shell Type" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\.markdown">
+              <desktop6:Value Name="" Value="Flix.File.markdown" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\Flix.File.markdown">
+              <desktop6:Value Name="" Value="Flix Shell Type" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\.md">
+              <desktop6:Value Name="" Value="Flix.File.md" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\Flix.File.md">
+              <desktop6:Value Name="" Value="Flix Shell Type" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\.mkv">
+              <desktop6:Value Name="" Value="Flix.File.mkv" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\Flix.File.mkv">
+              <desktop6:Value Name="" Value="Flix Shell Type" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\.mov">
+              <desktop6:Value Name="" Value="Flix.File.mov" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\Flix.File.mov">
+              <desktop6:Value Name="" Value="Flix Shell Type" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\.mp3">
+              <desktop6:Value Name="" Value="Flix.File.mp3" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\Flix.File.mp3">
+              <desktop6:Value Name="" Value="Flix Shell Type" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\.mp4">
+              <desktop6:Value Name="" Value="Flix.File.mp4" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\Flix.File.mp4">
+              <desktop6:Value Name="" Value="Flix Shell Type" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\.odt">
+              <desktop6:Value Name="" Value="Flix.File.odt" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\Flix.File.odt">
+              <desktop6:Value Name="" Value="Flix Shell Type" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\.ogg">
+              <desktop6:Value Name="" Value="Flix.File.ogg" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\Flix.File.ogg">
+              <desktop6:Value Name="" Value="Flix Shell Type" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\.opus">
+              <desktop6:Value Name="" Value="Flix.File.opus" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\Flix.File.opus">
+              <desktop6:Value Name="" Value="Flix Shell Type" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\.pdf">
+              <desktop6:Value Name="" Value="Flix.File.pdf" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\Flix.File.pdf">
+              <desktop6:Value Name="" Value="Flix Shell Type" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\.png">
+              <desktop6:Value Name="" Value="Flix.File.png" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\Flix.File.png">
+              <desktop6:Value Name="" Value="Flix Shell Type" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\.rst">
+              <desktop6:Value Name="" Value="Flix.File.rst" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\Flix.File.rst">
+              <desktop6:Value Name="" Value="Flix Shell Type" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\.rtf">
+              <desktop6:Value Name="" Value="Flix.File.rtf" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\Flix.File.rtf">
+              <desktop6:Value Name="" Value="Flix Shell Type" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\.tif">
+              <desktop6:Value Name="" Value="Flix.File.tif" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\Flix.File.tif">
+              <desktop6:Value Name="" Value="Flix Shell Type" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\.tiff">
+              <desktop6:Value Name="" Value="Flix.File.tiff" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\Flix.File.tiff">
+              <desktop6:Value Name="" Value="Flix Shell Type" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\.txt">
+              <desktop6:Value Name="" Value="Flix.File.txt" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\Flix.File.txt">
+              <desktop6:Value Name="" Value="Flix Shell Type" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\.wav">
+              <desktop6:Value Name="" Value="Flix.File.wav" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\Flix.File.wav">
+              <desktop6:Value Name="" Value="Flix Shell Type" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\.webm">
+              <desktop6:Value Name="" Value="Flix.File.webm" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\Flix.File.webm">
+              <desktop6:Value Name="" Value="Flix Shell Type" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\.webp">
+              <desktop6:Value Name="" Value="Flix.File.webp" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\Flix.File.webp">
+              <desktop6:Value Name="" Value="Flix Shell Type" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\.wma">
+              <desktop6:Value Name="" Value="Flix.File.wma" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\Flix.File.wma">
+              <desktop6:Value Name="" Value="Flix Shell Type" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\.wmv">
+              <desktop6:Value Name="" Value="Flix.File.wmv" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\Flix.File.wmv">
+              <desktop6:Value Name="" Value="Flix Shell Type" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\.xml">
+              <desktop6:Value Name="" Value="Flix.File.xml" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\Flix.File.xml">
+              <desktop6:Value Name="" Value="Flix Shell Type" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\.yaml">
+              <desktop6:Value Name="" Value="Flix.File.yaml" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\Flix.File.yaml">
+              <desktop6:Value Name="" Value="Flix Shell Type" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\.yml">
+              <desktop6:Value Name="" Value="Flix.File.yml" Type="REG_SZ" />
+            </desktop6:Key>
+            <desktop6:Key Path="HKCR\Flix.File.yml">
+              <desktop6:Value Name="" Value="Flix Shell Type" Type="REG_SZ" />
+            </desktop6:Key>
+          </desktop6:Registry>
+        </desktop6:Extension>

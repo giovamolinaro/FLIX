@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "product": "FLIX",
+  "engines": [
+    {
+      "id": "pandoc",
+      "displayName": "Pandoc",
+      "version": "3.12.1",
+      "publisher": "John MacFarlane",
+      "architecture": "x64",
+      "packageType": "zip",
+      "license": "GPL-2.0-or-later",
+      "acquisitionEnabled": true,
+      "installRelativePath": "tools/pandoc.exe",
+      "ownershipMarkerRelativePath": "tools/.flix-owned-pandoc.json",
+      "expectedHashes": {
+        "archiveSha256": "6ef431cb20b2c24a0371fc19200dc49d452be54b1b5c9239f3462841ef53e587",
+        "binarySha256": "eb392d2661d35abc597a6288a548cc82f6291b179da28b24bc5a5d06c742d35d"
+      },
+      "downloadUrl": "https://github.com/jgm/pandoc/releases/download/3.12.1/pandoc-3.12.1-windows-x86_64.zip",
+      "allowedHosts": [
+        "github.com",
+        "objects.githubusercontent.com",
+        "release-assets.githubusercontent.com"
+      ],
+      "notes": "Pin M7 qualificato; acquisizione reale abilitata nel closeout con hash verificato."
+    },
+    {
+      "id": "libreoffice",
+      "displayName": "LibreOffice",
+      "version": "26.8.3.1",
+      "publisher": "The Document Foundation",
+      "architecture": "x64",
+      "packageType": "msi",
+      "license": "MPL-2.0",
+      "acquisitionEnabled": false,
+      "installRelativePath": null,
+      "ownershipMarkerRelativePath": null,
+      "expectedHashes": {},
+      "downloadUrl": null,
+      "allowedHosts": [
+        "download.documentfoundation.org",
+        "www.libreoffice.org"
+      ],
+      "qualifiedCandidateNotes": "Baseline collaudo E.2.6: soffice.com in Program Files; non posseduto da FLIX."
+    },
+    {
+      "id": "ffmpeg",
+      "displayName": "FFmpeg",
+      "version": "9.0.2-essentials_build",
+      "publisher": "Gyan Doshi (build ufficiale gyan.dev)",
+      "architecture": "x64",
+      "packageType": "zip",
+      "license": "GPL-3.0-or-later",
+      "acquisitionEnabled": true,
+      "installRelativePath": "tools/ffmpeg.exe",
+      "ownershipMarkerRelativePath": "tools/.flix-owned-ffmpeg.json",
+      "expectedHashes": {
+        "archiveSha256": "60f467265b1e312373dbcd92200c2618a74850f98d3d078e94296bb3fa2047ba"
+      },
+      "downloadUrl": "https://github.com/GyanD/codexffmpeg/releases/download/9.0.2/ffmpeg-9.0.2-essentials_build.zip",
+      "allowedHosts": [
+        "github.com",
+        "objects.githubusercontent.com",
+        "release-assets.githubusercontent.com",
+        "www.gyan.dev",
+        "gyan.dev"
+      ],
+      "notes": "Distribuzione essentials 9.0.2 da mirror GitHub ufficiale gyan.dev; archivio verificato M7-FINAL-20261127. Retest media rispetto alla build BtbN E.2.5."
+    }
+  ],
+  "redirectValidation": {
+    "requireHttps": true,
+    "maxRedirects": 5,
+    "disallowedWildcardHosts": true
+  }
+}

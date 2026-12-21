@@ -9,24 +9,10 @@ namespace Flix;
 
 internal static class DocumentTools
 {
-    static string? FindPandoc()
-    {
-        var local = Path.Combine(AppContext.BaseDirectory, "tools", "pandoc.exe"); if (File.Exists(local)) return local;
-        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
-        {
-            if (!File.Exists(Path.Combine(dir.FullName, "Flix.csproj"))) continue;
-            string? root = dir.Parent?.Parent?.FullName;
-            if (root == null) return null;
-            var candidate = Path.Combine(root, "tools", "pandoc", "pandoc-3.12.1", "pandoc.exe");
-            return File.Exists(candidate) ? candidate : null;
-        }
-        return null;
-    }
-    internal static readonly string? Pandoc = FindPandoc();
-    internal static readonly string? Office = new[] { Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86) }
-        .Select(p => Path.Combine(p, "LibreOffice", "program", "soffice.com")).FirstOrDefault(File.Exists);
-    internal static bool HasPandoc => Pandoc != null;
-    internal static bool HasOffice => Office != null;
+    internal static string? Pandoc => EngineRuntime.Pandoc;
+    internal static string? Office => EngineRuntime.Office;
+    internal static bool HasPandoc => EngineRuntime.HasPandoc;
+    internal static bool HasOffice => EngineRuntime.HasOffice;
     internal static async Task Run(string exe, IEnumerable<string> args, CancellationToken token)
     {
         var start = new ProcessStartInfo(exe) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = true, RedirectStandardOutput = true, WorkingDirectory = Path.GetDirectoryName(exe)! };

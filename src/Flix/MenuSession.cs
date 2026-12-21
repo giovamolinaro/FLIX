@@ -46,31 +46,100 @@ internal static class MenuSession
 
         internal async Task Execute(MenuConversion.Request request)
         {
-            bool busy = false;
+            var trace = ConversionDiagnostics.BeginRequest();
+            var job = new CancellationTokenSource();
+            BindJob(job);
+            var gate = new MenuProgressGate(this);
+            MenuConversion.Outcome? terminal = null;
             try
             {
-                var gate = new MenuProgressGate(this);
-                var outcome = await MenuConversion.RunExclusive(
-                    () => busy,
-                    value => busy = value,
-                    () => Job,
-                    BindJob,
+                ConversionDiagnostics.Log("conversion.request.start", new
+                {
+                    file = NameOf(request.File),
+                    format = request.Format
+                });
+#if FLIX_LAB
+                ArmLaboratoryCancel(job);
+#endif
+                if (!await gate.EnsureEnginesAsync(request, job).ConfigureAwait(true))
+                {
+                    Code = 1;
+                    terminal = job.Token.IsCancellationRequested
+                        ? new MenuConversion.Outcome(MenuConversion.Status.Cancelled, MenuConversion.CancelledMessage, null, null)
+                        : new MenuConversion.Outcome(MenuConversion.Status.Error, "Prerequisiti mancanti.", null, null);
+                    return;
+                }
+                var outcome = await MenuConversion.Execute(
                     request,
                     (path, format, token) => ConvertOne(path, format, token, (percent, _) => gate.Report(percent)),
                     message => gate.Notice(request, message),
+                    job.Token,
                     onCompleted: gate.Complete).ConfigureAwait(true);
+                terminal = outcome;
                 Code = outcome.Succeeded ? 0 : 1;
+                ConversionDiagnostics.Log("conversion.outcome", new
+                {
+                    status = outcome.Status.ToString(),
+                    succeeded = outcome.Succeeded
+                });
+            }
+            catch (OperationCanceledException)
+            {
+                Code = 1;
+                terminal = new MenuConversion.Outcome(MenuConversion.Status.Cancelled, MenuConversion.CancelledMessage, null, null);
+                ConversionDiagnostics.Log("conversion.cancel.result", new { cancelled = true });
+                gate.Cancelled(request);
+            }
+            catch (TimeoutException ex)
+            {
+                Code = 1;
+                terminal = new MenuConversion.Outcome(MenuConversion.Status.Error, ex.Message, null, null);
+                ConversionDiagnostics.Log("conversion.timeout", new { error = ex.Message });
+                Present(MenuProgressModel.Reject(NameOf(request.File), MenuProgressRouter.DisplayFormat(request.Format), ex.Message, busy: false));
             }
             catch (Exception ex)
             {
                 Code = 1;
+                terminal = new MenuConversion.Outcome(MenuConversion.Status.Error, ex.Message, null, null);
+                ConversionDiagnostics.Log("conversion.exception", new { type = ex.GetType().Name, error = ex.Message });
                 Present(MenuProgressModel.Reject(NameOf(request.File), MenuProgressRouter.DisplayFormat(request.Format), ex.Message, busy: false));
             }
             finally
             {
+                if (terminal != null)
+                {
+                    ConversionDiagnostics.Log("conversion.terminal", new
+                    {
+                        status = terminal.Status.ToString(),
+                        succeeded = terminal.Succeeded,
+                        exitCode = Code
+                    });
+                }
+                ConversionDiagnostics.Clear(trace);
+                BindJob(null);
+                job.Dispose();
                 MarkJobFinished();
             }
         }
+
+#if FLIX_LAB
+        static void ArmLaboratoryCancel(CancellationTokenSource job)
+        {
+            string? raw = Environment.GetEnvironmentVariable("FLIX_TEST_CANCEL_AFTER_MS");
+            if (!int.TryParse(raw, out int delay) || delay < 0) return;
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    await Task.Delay(delay, job.Token).ConfigureAwait(false);
+                    ConversionDiagnostics.Log("conversion.cancel.requested", new { source = "laboratory", delayMs = delay });
+                    job.Cancel();
+                }
+                catch (OperationCanceledException) { }
+                catch (ObjectDisposedException) { }
+            });
+        }
+#endif
 
         static async Task<ConversionResult> ConvertOne(string path, string format, CancellationToken token, Action<int, string>? percentProgress)
         {
@@ -88,7 +157,7 @@ internal static class MenuSession
             if (application.Dispatcher.HasShutdownStarted) return;
             if (Window != null)
             {
-                Window.Refresh();
+                Window.Attach(model);
                 return;
             }
             var opened = MenuProgressWindow.ShowLive(model);
@@ -127,7 +196,7 @@ internal static class MenuSession
         }
     }
 
-    sealed class MenuProgressGate
+    sealed class MenuProgressGate : IEngineAcquisitionProgress
     {
         readonly Session session;
         MenuProgressModel? model;
@@ -136,6 +205,112 @@ internal static class MenuSession
         int progressClosed;
 
         internal MenuProgressGate(Session session) { this.session = session; }
+
+        internal async Task<bool> EnsureEnginesAsync(MenuConversion.Request request, CancellationTokenSource job)
+        {
+            var readiness = ConversionPlanner.Classify(request.File, request.Format, out string[] missing);
+            ConversionDiagnostics.Log("planner.classify", new
+            {
+                format = request.Format,
+                readiness = readiness.ToString(),
+                missing,
+                pandoc = EngineRuntime.HasPandoc,
+                ffmpeg = EngineRuntime.HasFfmpeg,
+                office = EngineRuntime.HasOffice
+            });
+            if (readiness == ConversionReadiness.Unsupported)
+            {
+                Show(MenuProgressModel.Reject(NameOf(request.File), MenuProgressRouter.DisplayFormat(request.Format),
+                    "Formato non disponibile per questo file: " + request.Format.ToUpperInvariant() + ".", busy: false));
+                return false;
+            }
+            Show(MenuProgressModel.Start(NameOf(request.File), MenuProgressRouter.DisplayFormat(request.Format), job,
+                missing.Length == 0 ? MenuProgressWindow.PreparingConversionStatus : MenuProgressWindow.PrerequisiteStatus));
+            if (missing.Length == 0) return true;
+
+            const int maxPasses = 1;
+            try
+            {
+                for (int pass = 0; pass <= maxPasses; pass++)
+                {
+                    if (missing.Length == 0) break;
+                    if (pass == maxPasses)
+                    {
+                        Volatile.Write(ref settled, 1);
+                        Show(MenuProgressModel.Reject(NameOf(request.File), MenuProgressRouter.DisplayFormat(request.Format),
+                            "Prerequisiti ancora mancanti dopo l'acquisizione.", busy: false));
+                        return false;
+                    }
+                    foreach (string engineId in missing)
+                    {
+                        job.Token.ThrowIfCancellationRequested();
+                        var outcome = await EngineManager.EnsureAvailableAsync(
+                            engineId,
+                            userConsented: true,
+                            this,
+                            job.Token,
+                            FlixInstallLayout.DetectOrDefault(),
+                            simulateOnly: !EngineManager.IsRealAcquisitionEnabled(engineId)).ConfigureAwait(true);
+                        if (!outcome.Success)
+                        {
+                            Volatile.Write(ref settled, 1);
+                            Show(MenuProgressModel.Reject(NameOf(request.File), MenuProgressRouter.DisplayFormat(request.Format), outcome.Message, busy: false));
+                            return false;
+                        }
+                    }
+                    EngineRuntime.Refresh();
+                    readiness = ConversionPlanner.Classify(request.File, request.Format, out missing);
+                    ConversionDiagnostics.Log("planner.classify", new
+                    {
+                        format = request.Format,
+                        readiness = readiness.ToString(),
+                        missing,
+                        pass
+                    });
+                }
+                if (readiness != ConversionReadiness.Immediate)
+                {
+                    Volatile.Write(ref settled, 1);
+                    Show(MenuProgressModel.Reject(NameOf(request.File), MenuProgressRouter.DisplayFormat(request.Format),
+                        "Prerequisiti ancora mancanti dopo l'acquisizione.", busy: false));
+                    return false;
+                }
+                ((IEngineAcquisitionProgress)this).ReportPhase(MenuProgressWindow.PreparingConversionStatus, null, 68);
+                return true;
+            }
+            catch (OperationCanceledException)
+            {
+                Volatile.Write(ref settled, 1);
+                ConversionDiagnostics.Log("conversion.cancel.result", new { phase = "acquisition" });
+                Show(MenuProgressModel.Cancelled(NameOf(request.File), MenuProgressRouter.DisplayFormat(request.Format)));
+                return false;
+            }
+        }
+
+        internal void Cancelled(MenuConversion.Request request)
+        {
+            Volatile.Write(ref settled, 1);
+            Show(MenuProgressModel.Cancelled(NameOf(request.File), MenuProgressRouter.DisplayFormat(request.Format)));
+        }
+
+        void IEngineAcquisitionProgress.ReportPhase(string status, string? detail, int? percent) =>
+            Dispatch(() =>
+            {
+                if (model == null) return;
+                model.ApplyPipeline(status, detail, percent);
+                window?.Refresh();
+            });
+
+        void IEngineAcquisitionProgress.SetCancelLocked(bool locked, string? reason) =>
+            Dispatch(() =>
+            {
+                model?.SetCancelLocked(locked);
+                if (!string.IsNullOrWhiteSpace(reason) && model != null)
+                {
+                    model.ApplyPipeline(model.Status, reason, model.Percent);
+                    window?.Refresh();
+                }
+            });
 
         internal void Notice(MenuConversion.Request request, string message)
         {

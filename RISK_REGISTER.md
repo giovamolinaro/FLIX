@@ -2,7 +2,7 @@
 
 The tables below are the DOC-01.5-C reading of branch `sviluppo-personalizzato` at `e6cfcf049277a30f93f8842a5f5769f0af01d697`, consolidated through M5.4. They name the tree as it was at that reading. They are not a description of the current working tree.
 
-The product in the current working tree is FLIX: `src/Flix/Flix.csproj`, namespace `Flix`, executable `Flix.exe`. It is not a release. The remote repository is still named FLIP. FLIP 0.5.1 remains the documented historical base of this fork. It is not the latest upstream public release and not a release of this branch. M6 is present in the working tree and is not a release. M7 has not started. See [docs/PUBLICATION-STATUS.md](docs/PUBLICATION-STATUS.md).
+The product in the current working tree is FLIX: `src/Flix/Flix.csproj`, namespace `Flix`, executable `Flix.exe`. It is not a release. The remote repository is `giovamolinaro/FLIX` and the local folder is `PROGETTI CURSOR\FLIX`. The GitHub rename and the local rename are done. The consolidation commit is `6599ca5713199f06ac3b628d37d5af0b05e7e209`. FLIP 0.5.1 remains the documented historical base of this fork. It is not the latest upstream public release and not a release of this branch. M6 is present in the working tree and is not a release. FLIX-FINAL-VALIDATION remains open until the FlipLab collaudo. **Current (G-220):** M7 laboratory Setup Manager is implemented in-tree with documented collaudo; **Full MSIX** is the approved primary distribution direction but is **not** production-qualified. See [docs/PUBLICATION-STATUS.md](docs/PUBLICATION-STATUS.md).
 
 DOC-01.5-C did not rebuild, run the application, run tests, or write the registry. Reported counts below are those already recorded. They were not reproduced in DOC-01.5-C and are not reattributed to FLIX. A cell that says M6 has not started, or that the executable is still Flip, belongs to the reading at `e6cfcf0`. It is not the state of this working tree.
 
@@ -62,17 +62,35 @@ The first PowerShell check after removal reported `MENU_RESIDUI` 15/15. Later in
 
 This register does not classify that first reading as a demonstrated defect of the program. It also does not assert that all 15 keys were still present after removal. The audit follows the later checks and the Explorer check, not the first PowerShell reading alone. The observation stands as a traceability and measurement limit on post-removal verification, and as an item to monitor with the residual limits above. One probe, including exit code 0, is not sufficient by itself.
 
+## Full MSIX distribution (G-220) — open risks
+
+Rows added STEP 221. They do not close beta or M5.4 rows above. **PUBLIC_RELEASE: NO-GO.**
+
+| Risk | Condition | Impact | Mitigation / gate |
+|------|-----------|--------|-------------------|
+| MSIX vs Inno dual path | Inno, sparse, and M7 Setup assets remain in tree while **Full MSIX** is approved primary | Wrong installer documented or shipped | G-220 docs; Inno **suspended** as primary; **G-INNO-*** before RETIRE |
+| Isolation A not production | LAB manifest profile proved feasibility only | Production manifest diverges; Lab217-style FAIL | **G-ARCH-03**, **G-PKG-***; cause `0x80073CF6` **not demonstrated** |
+| Data path mismatch | MSIX default VFS vs `%LocalAppData%\Flix` (M7) | Lost motors/settings or broken tests | **G-ARCH-02**, **G-DATA-***; **VERIFY** before **ADAPT** layout |
+| Matrix not on MSIX | 313/270/40 PASS on baselines ≠ MSIX install | Silent regression on menu/conversions | **G-TST-313** mandatory; no perimeter reduction |
+| OS / classic menu | Win10 and HKCU classic menu **not qualified** under Full MSIX | Unsupported platforms shipped | **G-OS-10**, **G-MENU-C** |
+| MF03 / INST-03 confusion | STEP 219 PASS read as installer PASS | False release readiness | States frozen: **MF03 BLOCKED**, **INST-03_A FAIL** |
+| Signing & channel | No production cert or distribution channel | Untrusted or blocked install | **G-SIGN-01**, **G-DIST-01**, **G-RELEASE** |
+
 ## References
 
 | Document | Use in this register |
 |---|---|
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Current behavior of menus, engines, registry, legacy host, and test limits. |
-| [ROADMAP.md](ROADMAP.md) | M5.1 through M5.5 are in the working tree. M5.6 remains open. M6 has removed the legacy process components. M7 has not started. |
+| [ROADMAP.md](ROADMAP.md) | M5–M7 history plus **Full MSIX** strategy (G-220) and twelve macro-phases. |
 | [TECHNICAL_DECISIONS.md](TECHNICAL_DECISIONS.md) | Historical decisions still in the branch, and the approved future architecture. |
 | [TEST_RESULTS.md](TEST_RESULTS.md) | Historical results, reported M5.4.5 figures, and the M5.4.6 laboratory record. Not re-run here. |
-| [docs/FINAL-ARCHITECTURE.md](docs/FINAL-ARCHITECTURE.md) | Binding FLIX direction, legacy inventory, M5.4.6 perimeter, and M7 requirements that are not implemented. |
+| [docs/FINAL-ARCHITECTURE.md](docs/FINAL-ARCHITECTURE.md) | Binding FLIX direction, legacy inventory, M5.4.6 perimeter, M7 lab collaudo, and Full MSIX target gates. |
 | [SECURITY.md](SECURITY.md) | Local processing, optional conversion subprocesses, and the limit of the current sandbox. |
 | [README.md](README.md), [README.it.md](README.it.md), [CHANGELOG.md](CHANGELOG.md) | Separation between the 0.5.1 historical base and the unreleased development branch. |
 | [docs/PUBLICATION-STATUS.md](docs/PUBLICATION-STATUS.md) | Historical base FLIP 0.5.1, latest verified upstream release v0.6.1 AURA Edition, and the unreleased development branch. The fork has no GitHub Releases of its own. |
+
+## FFmpeg redistribution
+
+The local FFmpeg binary identified on 25 November 2026 is GPL-3.0 because its configuration includes `--enable-gpl` and `--enable-version3`. SHA-256 `C25CA9014CE4617C6485F803CE74287B0AA77587B2D58525B370D029DBC6EA39`. Build string `N-119546-g87b0561c88-20250516`. The validation package stored the GPL-3 license text and not the corresponding source. Copying that text does not satisfy conveying the binary. `scripts/Build.ps1 -MediaEngine` stops before publish when the source is missing and does not invent a replacement executable. A normal publish leaves FFmpeg out. Native conversions still run. Audio and video remain optional. The Explorer visual check of the unified destination icons is not a pass.
 
 Code evidence in DOC-01.5-C is the source under `src/Flip` at the commit above, including `Program.cs`, `ContextMenuNext.cs`, `ContextMenuPreview.cs`, `MenuConversion.cs`, `ConversionEngine.cs`, `Policy.cs`, `MediaTools.cs`, `DocumentTools.cs`, and `ShellIntegration.cs`. A comment or a test name is evidence of what the source checks. It is not evidence that DOC-01.5-C executed that test.

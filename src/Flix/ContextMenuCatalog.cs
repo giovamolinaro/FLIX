@@ -10,7 +10,7 @@ internal static class ContextMenuCatalog
 {
     internal readonly record struct EngineSnapshot(bool Pandoc, bool Office, bool Ffmpeg)
     {
-        internal static EngineSnapshot Detected => new(DocumentTools.HasPandoc, DocumentTools.HasOffice, MediaTools.HasFfmpeg);
+        internal static EngineSnapshot Detected => EngineRuntime.DetectedSnapshot;
 
         internal static IEnumerable<EngineSnapshot> AllCombinations()
         {

@@ -1,0 +1,14 @@
+<Project>
+  <PropertyGroup>
+    <!-- Vuoto o assente = SHIP. Il simbolo FLIX_LAB non dipende da una variabile letta a runtime. -->
+    <FlixLabBuild Condition="'$(FlixLabBuild)' == ''">false</FlixLabBuild>
+    <BaseIntermediateOutputPath Condition="'$(FlixLabBuild)' == 'true'">$(MSBuildThisFileDirectory)obj-lab\</BaseIntermediateOutputPath>
+    <BaseIntermediateOutputPath Condition="'$(FlixLabBuild)' != 'true'">$(MSBuildThisFileDirectory)obj-ship\</BaseIntermediateOutputPath>
+    <MSBuildProjectExtensionsPath>$(BaseIntermediateOutputPath)</MSBuildProjectExtensionsPath>
+    <BaseOutputPath Condition="'$(FlixLabBuild)' == 'true'">$(MSBuildThisFileDirectory)bin-lab\</BaseOutputPath>
+    <BaseOutputPath Condition="'$(FlixLabBuild)' != 'true'">$(MSBuildThisFileDirectory)bin-ship\</BaseOutputPath>
+    <OutputPath>$(BaseOutputPath)$(Configuration)\</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <DefaultItemExcludes>$(DefaultItemExcludes);obj\**;obj-lab\**;obj-ship\**;bin\**;bin-lab\**;bin-ship\**</DefaultItemExcludes>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,214 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Manifest candidato FLIX-SHELL-MODERN-06C. Non firmato. Variante desktop5. -->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:uap10="http://schemas.microsoft.com/appx/manifest/uap/windows10/10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  xmlns:com="http://schemas.microsoft.com/appx/manifest/com/windows10"
+  xmlns:desktop4="http://schemas.microsoft.com/appx/manifest/desktop/windows10/4"
+  xmlns:desktop6="http://schemas.microsoft.com/appx/manifest/desktop/windows10/6"
+  xmlns:desktop5="http://schemas.microsoft.com/appx/manifest/desktop/windows10/5"
+  xmlns:virtualization="http://schemas.microsoft.com/appx/manifest/virtualization/windows10"
+  IgnorableNamespaces="uap uap10 rescap com desktop4 desktop6 desktop5 virtualization">
+  <Identity Name="Flix.ShellModern.Candidate.06C" Publisher="CN=FLIX-LAB-06C-CANDIDATE" Version="1.0.0.0" ProcessorArchitecture="x64" />
+  <Properties>
+    <DisplayName>FLIX</DisplayName>
+    <PublisherDisplayName>FLIX-LAB-06C-CANDIDATE</PublisherDisplayName>
+    <Logo>Assets\storelogo.png</Logo>
+    <desktop6:RegistryWriteVirtualization>disabled</desktop6:RegistryWriteVirtualization>
+    <desktop6:FileSystemWriteVirtualization>disabled</desktop6:FileSystemWriteVirtualization>
+    <virtualization:FileSystemWriteVirtualization>
+      <virtualization:ExcludedDirectories>
+        <virtualization:ExcludedDirectory>$(KnownFolder:LocalAppData)\Flix</virtualization:ExcludedDirectory>
+      </virtualization:ExcludedDirectories>
+    </virtualization:FileSystemWriteVirtualization>
+    <virtualization:RegistryWriteVirtualization>
+      <virtualization:ExcludedKeys>
+        <virtualization:ExcludedKey>HKEY_CURRENT_USER\Software\Classes\SystemFileAssociations</virtualization:ExcludedKey>
+      </virtualization:ExcludedKeys>
+    </virtualization:RegistryWriteVirtualization>
+  </Properties>
+  <Resources>
+    <Resource Language="it-it" />
+  </Resources>
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />
+    <rescap:Capability Name="unvirtualizedResources" />
+  </Capabilities>
+  <Applications>
+    <Application Id="FlixShellModern06C" Executable="Flix.exe" uap10:TrustLevel="mediumIL" uap10:RuntimeBehavior="win32App">
+      <uap:VisualElements AppListEntry="none" DisplayName="FLIX" Description="Menu contestuale FLIX completo (laboratorio)." BackgroundColor="transparent" Square150x150Logo="Assets\Square150x150Logo.png" Square44x44Logo="Assets\Square44x44Logo.png" />
+      <Extensions>
+        <com:Extension Category="windows.comServer">
+          <com:ComServer>
+            <com:SurrogateServer DisplayName="FLIX">
+              <com:Class Id="25A2E0B4-6326-5CA2-BB36-803A2D0A9CA4" Path="FlixShellModern06A.dll" ThreadingModel="STA" />
+              <com:Class Id="3CBF55A1-AD48-54E0-9B32-DFDF5A10154A" Path="FlixShellModern06A.dll" ThreadingModel="STA" />
+              <com:Class Id="C8BADB2F-454E-5CD1-AEC4-BA7C48C8C517" Path="FlixShellModern06A.dll" ThreadingModel="STA" />
+              <com:Class Id="99BD1299-869D-5CA2-AC37-A1775D9614AD" Path="FlixShellModern06A.dll" ThreadingModel="STA" />
+              <com:Class Id="97524C0A-656F-5916-90EE-3A6A0F4260D5" Path="FlixShellModern06A.dll" ThreadingModel="STA" />
+              <com:Class Id="471E0EB7-9360-5B50-9CE2-BA63272F91BE" Path="FlixShellModern06A.dll" ThreadingModel="STA" />
+              <com:Class Id="FF5BACC9-CF93-5F5C-A00F-91AC40D4DB19" Path="FlixShellModern06A.dll" ThreadingModel="STA" />
+              <com:Class Id="E9186326-F539-569E-9B08-1604462A0D20" Path="FlixShellModern06A.dll" ThreadingModel="STA" />
+              <com:Class Id="83205EA2-E7BE-53E5-A667-3387CE49F085" Path="FlixShellModern06A.dll" ThreadingModel="STA" />
+              <com:Class Id="3472EC36-E870-5C28-A2C4-8732143DB17E" Path="FlixShellModern06A.dll" ThreadingModel="STA" />
+              <com:Class Id="6A73A7B5-F1F3-560D-9BFE-5A47E31680CB" Path="FlixShellModern06A.dll" ThreadingModel="STA" />
+              <com:Class Id="05E6FEA8-18B1-58E2-A8E6-D29DA9860D8B" Path="FlixShellModern06A.dll" ThreadingModel="STA" />
+              <com:Class Id="AA0B9BEA-5CD0-571F-A8FB-138837D1FF9B" Path="FlixShellModern06A.dll" ThreadingModel="STA" />
+              <com:Class Id="011ED969-96F0-5E5B-9D49-2527C775D955" Path="FlixShellModern06A.dll" ThreadingModel="STA" />
+              <com:Class Id="74027B52-78B9-5CC8-8774-57B8187F7475" Path="FlixShellModern06A.dll" ThreadingModel="STA" />
+              <com:Class Id="1701F9D4-5702-59A3-B0DC-2A47CD7BE620" Path="FlixShellModern06A.dll" ThreadingModel="STA" />
+              <com:Class Id="483ED88A-728F-5AD3-AE46-CA7A01311B73" Path="FlixShellModern06A.dll" ThreadingModel="STA" />
+              <com:Class Id="77EEC4CB-174B-5691-AB61-FB61B31124E9" Path="FlixShellModern06A.dll" ThreadingModel="STA" />
+              <com:Class Id="3F516CE2-0034-5BB7-97C3-8219DEFD460E" Path="FlixShellModern06A.dll" ThreadingModel="STA" />
+              <com:Class Id="349C4ED3-BC9B-516D-9803-35337A78D7C3" Path="FlixShellModern06A.dll" ThreadingModel="STA" />
+              <com:Class Id="272401E6-EB48-566B-84F6-9AD8F45026F6" Path="FlixShellModern06A.dll" ThreadingModel="STA" />
+              <com:Class Id="BD43B715-0191-5B69-A21D-6CACB95AD285" Path="FlixShellModern06A.dll" ThreadingModel="STA" />
+              <com:Class Id="BF3C3588-48EC-5613-96B8-A959EFBB1276" Path="FlixShellModern06A.dll" ThreadingModel="STA" />
+              <com:Class Id="8E522BAD-B010-5BFE-8E3C-74A58B535B55" Path="FlixShellModern06A.dll" ThreadingModel="STA" />
+              <com:Class Id="99F0F80A-2205-5879-9181-46605036F7EC" Path="FlixShellModern06A.dll" ThreadingModel="STA" />
+              <com:Class Id="ADB5C689-EFE4-5C09-915A-DD6057134A78" Path="FlixShellModern06A.dll" ThreadingModel="STA" />
+              <com:Class Id="78A90AC0-796A-59E9-96C5-163C90ADF7E4" Path="FlixShellModern06A.dll" ThreadingModel="STA" />
+              <com:Class Id="EAA604D8-CE37-5D01-8CF5-D076EE189455" Path="FlixShellModern06A.dll" ThreadingModel="STA" />
+              <com:Class Id="FC33F27D-7710-54FD-979C-D6F7EC196707" Path="FlixShellModern06A.dll" ThreadingModel="STA" />
+              <com:Class Id="9BFB55B3-A554-5D36-B7F7-1982B9565632" Path="FlixShellModern06A.dll" ThreadingModel="STA" />
+              <com:Class Id="87FABFE8-17B7-56E8-B631-346CC1A951D8" Path="FlixShellModern06A.dll" ThreadingModel="STA" />
+              <com:Class Id="2F288EAB-68ED-56FA-B9C8-D89118400019" Path="FlixShellModern06A.dll" ThreadingModel="STA" />
+              <com:Class Id="5630F84C-CEA5-5E69-931D-8F6ABC64B11A" Path="FlixShellModern06A.dll" ThreadingModel="STA" />
+              <com:Class Id="647453DB-78A1-5F4B-92EC-047A4391D994" Path="FlixShellModern06A.dll" ThreadingModel="STA" />
+              <com:Class Id="E9194366-81F1-55F7-89C7-58D30A8EF28D" Path="FlixShellModern06A.dll" ThreadingModel="STA" />
+            </com:SurrogateServer>
+          </com:ComServer>
+        </com:Extension>
+        <desktop4:Extension Category="windows.fileExplorerContextMenus">
+          <desktop4:FileExplorerContextMenus>
+            <desktop5:ItemType Type=".aac">
+              <desktop5:Verb Id="FlixShellModern06Caac" Clsid="25A2E0B4-6326-5CA2-BB36-803A2D0A9CA4" />
+            </desktop5:ItemType>
+            <desktop5:ItemType Type=".avi">
+              <desktop5:Verb Id="FlixShellModern06Cavi" Clsid="3CBF55A1-AD48-54E0-9B32-DFDF5A10154A" />
+            </desktop5:ItemType>
+            <desktop5:ItemType Type=".bmp">
+              <desktop5:Verb Id="FlixShellModern06Cbmp" Clsid="C8BADB2F-454E-5CD1-AEC4-BA7C48C8C517" />
+            </desktop5:ItemType>
+            <desktop5:ItemType Type=".csv">
+              <desktop5:Verb Id="FlixShellModern06Ccsv" Clsid="99BD1299-869D-5CA2-AC37-A1775D9614AD" />
+            </desktop5:ItemType>
+            <desktop5:ItemType Type=".docx">
+              <desktop5:Verb Id="FlixShellModern06Cdocx" Clsid="97524C0A-656F-5916-90EE-3A6A0F4260D5" />
+            </desktop5:ItemType>
+            <desktop5:ItemType Type=".epub">
+              <desktop5:Verb Id="FlixShellModern06Cepub" Clsid="471E0EB7-9360-5B50-9CE2-BA63272F91BE" />
+            </desktop5:ItemType>
+            <desktop5:ItemType Type=".fb2">
+              <desktop5:Verb Id="FlixShellModern06Cfb2" Clsid="FF5BACC9-CF93-5F5C-A00F-91AC40D4DB19" />
+            </desktop5:ItemType>
+            <desktop5:ItemType Type=".flac">
+              <desktop5:Verb Id="FlixShellModern06Cflac" Clsid="E9186326-F539-569E-9B08-1604462A0D20" />
+            </desktop5:ItemType>
+            <desktop5:ItemType Type=".gif">
+              <desktop5:Verb Id="FlixShellModern06Cgif" Clsid="83205EA2-E7BE-53E5-A667-3387CE49F085" />
+            </desktop5:ItemType>
+            <desktop5:ItemType Type=".html">
+              <desktop5:Verb Id="FlixShellModern06Chtml" Clsid="3472EC36-E870-5C28-A2C4-8732143DB17E" />
+            </desktop5:ItemType>
+            <desktop5:ItemType Type=".htm">
+              <desktop5:Verb Id="FlixShellModern06Chtm" Clsid="3472EC36-E870-5C28-A2C4-8732143DB17E" />
+            </desktop5:ItemType>
+            <desktop5:ItemType Type=".jpg">
+              <desktop5:Verb Id="FlixShellModern06Cjpg" Clsid="6A73A7B5-F1F3-560D-9BFE-5A47E31680CB" />
+            </desktop5:ItemType>
+            <desktop5:ItemType Type=".jpeg">
+              <desktop5:Verb Id="FlixShellModern06Cjpeg" Clsid="6A73A7B5-F1F3-560D-9BFE-5A47E31680CB" />
+            </desktop5:ItemType>
+            <desktop5:ItemType Type=".json">
+              <desktop5:Verb Id="FlixShellModern06Cjson" Clsid="05E6FEA8-18B1-58E2-A8E6-D29DA9860D8B" />
+            </desktop5:ItemType>
+            <desktop5:ItemType Type=".m4a">
+              <desktop5:Verb Id="FlixShellModern06Cm4a" Clsid="AA0B9BEA-5CD0-571F-A8FB-138837D1FF9B" />
+            </desktop5:ItemType>
+            <desktop5:ItemType Type=".m4v">
+              <desktop5:Verb Id="FlixShellModern06Cm4v" Clsid="011ED969-96F0-5E5B-9D49-2527C775D955" />
+            </desktop5:ItemType>
+            <desktop5:ItemType Type=".md">
+              <desktop5:Verb Id="FlixShellModern06Cmd" Clsid="74027B52-78B9-5CC8-8774-57B8187F7475" />
+            </desktop5:ItemType>
+            <desktop5:ItemType Type=".markdown">
+              <desktop5:Verb Id="FlixShellModern06Cmarkdown" Clsid="74027B52-78B9-5CC8-8774-57B8187F7475" />
+            </desktop5:ItemType>
+            <desktop5:ItemType Type=".mkv">
+              <desktop5:Verb Id="FlixShellModern06Cmkv" Clsid="1701F9D4-5702-59A3-B0DC-2A47CD7BE620" />
+            </desktop5:ItemType>
+            <desktop5:ItemType Type=".mov">
+              <desktop5:Verb Id="FlixShellModern06Cmov" Clsid="483ED88A-728F-5AD3-AE46-CA7A01311B73" />
+            </desktop5:ItemType>
+            <desktop5:ItemType Type=".mp3">
+              <desktop5:Verb Id="FlixShellModern06Cmp3" Clsid="77EEC4CB-174B-5691-AB61-FB61B31124E9" />
+            </desktop5:ItemType>
+            <desktop5:ItemType Type=".mp4">
+              <desktop5:Verb Id="FlixShellModern06Cmp4" Clsid="3F516CE2-0034-5BB7-97C3-8219DEFD460E" />
+            </desktop5:ItemType>
+            <desktop5:ItemType Type=".odt">
+              <desktop5:Verb Id="FlixShellModern06Codt" Clsid="349C4ED3-BC9B-516D-9803-35337A78D7C3" />
+            </desktop5:ItemType>
+            <desktop5:ItemType Type=".ogg">
+              <desktop5:Verb Id="FlixShellModern06Cogg" Clsid="272401E6-EB48-566B-84F6-9AD8F45026F6" />
+            </desktop5:ItemType>
+            <desktop5:ItemType Type=".opus">
+              <desktop5:Verb Id="FlixShellModern06Copus" Clsid="BD43B715-0191-5B69-A21D-6CACB95AD285" />
+            </desktop5:ItemType>
+            <desktop5:ItemType Type=".pdf">
+              <desktop5:Verb Id="FlixShellModern06Cpdf" Clsid="BF3C3588-48EC-5613-96B8-A959EFBB1276" />
+            </desktop5:ItemType>
+            <desktop5:ItemType Type=".png">
+              <desktop5:Verb Id="FlixShellModern06Cpng" Clsid="8E522BAD-B010-5BFE-8E3C-74A58B535B55" />
+            </desktop5:ItemType>
+            <desktop5:ItemType Type=".rst">
+              <desktop5:Verb Id="FlixShellModern06Crst" Clsid="99F0F80A-2205-5879-9181-46605036F7EC" />
+            </desktop5:ItemType>
+            <desktop5:ItemType Type=".rtf">
+              <desktop5:Verb Id="FlixShellModern06Crtf" Clsid="ADB5C689-EFE4-5C09-915A-DD6057134A78" />
+            </desktop5:ItemType>
+            <desktop5:ItemType Type=".tif">
+              <desktop5:Verb Id="FlixShellModern06Ctif" Clsid="78A90AC0-796A-59E9-96C5-163C90ADF7E4" />
+            </desktop5:ItemType>
+            <desktop5:ItemType Type=".tiff">
+              <desktop5:Verb Id="FlixShellModern06Ctiff" Clsid="78A90AC0-796A-59E9-96C5-163C90ADF7E4" />
+            </desktop5:ItemType>
+            <desktop5:ItemType Type=".txt">
+              <desktop5:Verb Id="FlixShellModern06Ctxt" Clsid="EAA604D8-CE37-5D01-8CF5-D076EE189455" />
+            </desktop5:ItemType>
+            <desktop5:ItemType Type=".wav">
+              <desktop5:Verb Id="FlixShellModern06Cwav" Clsid="FC33F27D-7710-54FD-979C-D6F7EC196707" />
+            </desktop5:ItemType>
+            <desktop5:ItemType Type=".webm">
+              <desktop5:Verb Id="FlixShellModern06Cwebm" Clsid="9BFB55B3-A554-5D36-B7F7-1982B9565632" />
+            </desktop5:ItemType>
+            <desktop5:ItemType Type=".webp">
+              <desktop5:Verb Id="FlixShellModern06Cwebp" Clsid="87FABFE8-17B7-56E8-B631-346CC1A951D8" />
+            </desktop5:ItemType>
+            <desktop5:ItemType Type=".wma">
+              <desktop5:Verb Id="FlixShellModern06Cwma" Clsid="2F288EAB-68ED-56FA-B9C8-D89118400019" />
+            </desktop5:ItemType>
+            <desktop5:ItemType Type=".wmv">
+              <desktop5:Verb Id="FlixShellModern06Cwmv" Clsid="5630F84C-CEA5-5E69-931D-8F6ABC64B11A" />
+            </desktop5:ItemType>
+            <desktop5:ItemType Type=".xml">
+              <desktop5:Verb Id="FlixShellModern06Cxml" Clsid="647453DB-78A1-5F4B-92EC-047A4391D994" />
+            </desktop5:ItemType>
+            <desktop5:ItemType Type=".yaml">
+              <desktop5:Verb Id="FlixShellModern06Cyaml" Clsid="E9194366-81F1-55F7-89C7-58D30A8EF28D" />
+            </desktop5:ItemType>
+            <desktop5:ItemType Type=".yml">
+              <desktop5:Verb Id="FlixShellModern06Cyml" Clsid="E9194366-81F1-55F7-89C7-58D30A8EF28D" />
+            </desktop5:ItemType>
+          </desktop4:FileExplorerContextMenus>
+        </desktop4:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+</Package>

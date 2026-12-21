@@ -12,20 +12,32 @@
     <RestorePackagesPath>../../packages</RestorePackagesPath>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <AssemblyName>Flix</AssemblyName>
-    <ApplicationIcon>flix-xf.ico</ApplicationIcon>
+    <ApplicationIcon>flix.ico</ApplicationIcon>
     <Product>FLIX</Product>
     <AssemblyTitle>FLIX</AssemblyTitle>
     <Description>FLIX converte file dal menu contestuale di Esplora file.</Description>
     <Version>0.5.1</Version>
     <Deterministic>true</Deterministic>
     <PathMap>$(MSBuildProjectDirectory)=/_/src/Flix</PathMap>
+    <!-- Aggiunge FLIX_LAB ai simboli già impostati dall'SDK. Non sostituire DefineConstants da riga di comando. -->
+    <DefineConstants Condition="'$(FlixLabBuild)' == 'true'">$(DefineConstants);FLIX_LAB</DefineConstants>
   </PropertyGroup>
+  <ItemGroup Condition="'$(FlixLabBuild)' != 'true'">
+    <Compile Remove="InputTests.cs" />
+    <Compile Remove="ConversionTests.cs" />
+    <Compile Remove="SetupTests.cs" />
+    <Compile Remove="ImageMatrixTests.cs" />
+    <Compile Remove="MediaMatrixTests.cs" />
+    <Compile Remove="ContentMatrixTests.cs" />
+    <Compile Remove="DiagnosticLogTests.cs" />
+  </ItemGroup>
   <ItemGroup>
     <PackageReference Include="PDFtoImage" Version="5.4.0" />
     <PackageReference Include="PdfPig" Version="0.1.16" />
   </ItemGroup>
   <ItemGroup>
-    <Content Include="flix-xf.ico" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\contracts\engine-catalog.json" Link="contracts\engine-catalog.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="flix.ico" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="flix-menu-jpg-premium-v2.ico" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="flix-menu-pdf-premium-v2.ico" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="flix-menu-webp-premium-v2.ico" CopyToOutputDirectory="PreserveNewest" />

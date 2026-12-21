@@ -1,14 +1,14 @@
 # Architettura FLIP → FLIX
 
-Documento vincolante per la direzione del prodotto finale. Distingue l’**applicazione FLIX** nell’albero di lavoro dallo **stato ancora aperto**, che è la distribuzione M7.
+Documento vincolante per la direzione del prodotto finale. Distingue l’**applicazione FLIX** nell’albero di lavoro dallo **stato ancora aperto** di **PUBLIC_RELEASE** e dal target **Full MSIX** (G-220).
 
-**FLIX** è l'unica identità del prodotto in questo albero: `src/Flix/Flix.csproj`, namespace `Flix`, eseguibile `Flix.exe`, menu **Converti con FLIX**. Non è una release distribuita. M7 non è iniziata.
+**FLIX** è l'unica identità del prodotto in questo albero: `src/Flix/Flix.csproj`, namespace `Flix`, eseguibile `Flix.exe`, menu **Converti con FLIX**. Non è una release distribuita. **Stato corrente (G-220):** M7 di laboratorio (Setup Manager Inno/sparse) è stata implementata e collaudata nel perimetro storico documentato; **non** sostituisce la strategia primaria **Full MSIX**, ancora **non qualificata** per la produzione.
 
-Il repository remoto si chiama ancora `FLIP`. Il pacchetto storico **FLIP 0.5.1** e le release upstream su `thetinyfoundry/FLIP` conservano il nome con cui sono state pubblicate.
+Il repository remoto è `giovamolinaro/FLIX`. La cartella locale è `PROGETTI CURSOR\FLIX`. La rinomina GitHub e quella locale sono concluse. Il pacchetto storico **FLIP 0.5.1** e le release upstream su `thetinyfoundry/FLIP` conservano il nome con cui sono state pubblicate.
 
 **Qualificazione delle release.** La base storica documentata di questo fork è **FLIP 0.5.1**. L’ultima release pubblica upstream verificata è **FLIP v0.6.1 AURA Edition**, sul repository `thetinyfoundry/FLIP`. Quella release appartiene a quel repository upstream. FLIX è il prodotto di questo albero di lavoro e non è distribuito. Questo fork non ha GitHub Release proprie. Il codice presente sul branch remoto di sviluppo non è una GitHub Release. Dettaglio: [PUBLICATION-STATUS.md](PUBLICATION-STATUS.md).
 
-Il rebranding ha allineato il nome visibile, l’eseguibile, il progetto, il namespace, le icone di menu e gli identificativi di Registro delle installazioni nuove. Non ha cambiato le licenze, i comandi di conversione né il comportamento del motore. Le decisioni di M7 restano da attuare. I letterali storici indispensabili stanno in `LegacyIdentity`.
+Il rebranding ha allineato il nome visibile, l’eseguibile, il progetto, il namespace, le icone di menu e gli identificativi di Registro delle installazioni nuove. Non ha cambiato le licenze, i comandi di conversione né il comportamento del motore. I mandati M7 di laboratorio hanno aggiunto Setup Manager e packaging Inno/sparse nell’albero; il target **Full MSIX** di produzione resta da qualificare. I letterali storici indispensabili stanno in `LegacyIdentity`.
 
 Il comportamento storico di ruota, tray e avvio automatico è descritto nelle sezioni «Platform and input», «Dynamic visual feedback» e «Build/publication» di [TECHNICAL_DECISIONS.md](../TECHNICAL_DECISIONS.md). Quei componenti non fanno più parte dell’applicazione in esecuzione. Gli script di installazione ritirati sono archiviati fuori dal repository: non installano FLIX e non attivano tray o avvio automatico. Il dettaglio dei collegamenti è nella [sezione 6](#6-collegamenti-documentali).
 
@@ -39,19 +39,37 @@ Percorso utente desiderato, come obiettivo di prodotto:
 5. Finestra di avanzamento M4 (finestra centrale M4).
 6. Risultato.
 
-La voce di menu dell’applicazione in esecuzione è **«Converti con FLIX»**. L’icona immediatamente a sinistra è il monogramma XF bianco. Il progetto e il namespace sono `Flix`. Il repository remoto e il pacchetto storico restano con il nome pubblicato.
+La voce di menu dell’applicazione in esecuzione è **«Converti con FLIX»**. L’icona immediatamente a sinistra è il monogramma XF. Il progetto e il namespace sono `Flix`. Il repository di questo fork è `giovamolinaro/FLIX`. Il pacchetto storico e le release upstream restano con il nome pubblicato.
 
-Il percorso è implementato nell’albero di lavoro per i menu e per la finestra M4. La distribuzione resta M7.
+Il percorso è implementato nell’albero di lavoro per i menu e per la finestra M4. La **distribuzione pubblica** resta **NO-GO**.
+
+### Strategia distribuzione approvata (G-220) — target Full MSIX
+
+Documentazione vincolante: consolidamento **definitivo G-220** (master ChatGPT). STEP **220.2** = sola evidenza di origine. **Non** descrive codice già qualificato per PUBLIC_RELEASE.
+
+| Aspetto | Target approvato | Stato nell’albero |
+|---------|------------------|-------------------|
+| Pacchetto | **Full MSIX** unico, contenuto self-contained, `runFullTrust` | Script produzione Full MSIX **pianificati**; PoC LAB STEP 219 |
+| Menu moderno | `FlixShellModern06A.dll`, COM manifest, estensioni **desktop4/desktop5** | DLL e layout lab in `scripts/packaging/`; non baseline produzione |
+| Profilo manifest | **Isolation A** (senza virtualizzazione desktop6 personalizzata né `unvirtualizedResources`) | Riferimento LAB `Flix.FullMsix.IsolationA.Lab219` |
+| Dati utente | Virtualizzazione MSIX **predefinita** (proposta); politica disinstallazione **DECISIONE** | Percorso osservato sotto `Packages\…\LocalCache\Local\Flix` in STEP 219 |
+| Lifecycle | Install/update/uninstall via **deployment Windows** | Setup Manager Inno/sparse ancora nell’albero — **sospeso** come primario |
+| Identità produzione, firma, canale | **Aperte** | Separazione LAB/produzione obbligatoria |
+| Qualificazione | Matrice **313/270/40**, Win10, menu classico, motori — gate **G-TST-313**, **G-OS-10**, **G-ENG-*** | **NON ESEGUITA** su MSIX qualificato |
+
+Limiti collaudo MSIX già documentati: aggiornamento provato solo con bump versione manifest; anomalie UX (taskbar, menu principale Win11); **MF03**/**INST-03** storici invariati; STEP 219 ≠ qualificazione release.
+
+I requisiti **Setup Manager** interattivo nella sezione [FLIX Setup Manager](#flix-setup-manager) restano requisiti di prodotto approvati per l’esperienza di gestione dove ancora applicabili; il meccanismo di **distribuzione primaria** approvato con G-220 è il **Full MSIX**, con dismissione Inno solo dopo i gate funzionali MSIX.
 
 ---
 
 ## 2. Stato implementativo effettivo del branch
 
-Stato dell’albero di lavoro dopo M6 e dopo il rebranding. Non è committato oltre `6d6a16e`.
+Stato dell’albero di lavoro dopo M6, dopo il rebranding e dopo il consolidamento `6599ca5713199f06ac3b628d37d5af0b05e7e209`. FLIX-FINAL-VALIDATION resta aperta fino al collaudo FlipLab. **PUBLIC_RELEASE: NO-GO.** Setup M7/Inno presenti per laboratorio; strategia primaria distribuzione: **Full MSIX (G-220)**.
 
 | Elemento | Categoria | Stato |
 |----------|-----------|--------|
-| Finestra di avanzamento M4 | Implementato | Presente. Titolo visibile **FLIX — Conversione**. Layout invariato. |
+| Finestra di avanzamento M4 | Implementato | Presente. Titolo visibile **FLIX — Conversione**. Al successo resta aperta su 100% finché l’utente preme Chiudi. |
 | M5.1 — menu PNG | Implementato | Presente. |
 | M5.2 — menu immagini | Implementato | Presenti. |
 | M5.3 — menu PDF, TXT e dati | Implementato | Presenti. |
@@ -60,9 +78,9 @@ Stato dell’albero di lavoro dopo M6 e dopo il rebranding. Non è committato ol
 | M5.5 — menu documenti | Implementato | Presenti se Pandoc è rilevato. |
 | M5.6 — collaudo complessivo | Collaudato nel perimetro M6 | Cinque conversioni, annullamento, concorrenza e rimozione. Non ogni destinazione a mano. |
 | M6 — rimozione dei componenti legacy | Implementato | Fatto nel processo in esecuzione. Collaudo Esplora file PASS nel perimetro registrato. |
-| Identità FLIX | Implementato | `Flix.exe`, **Converti con FLIX**, `flix-xf.ico` sul solo menu padre. Controllo visivo FlipLab non eseguito. |
-| M7 — Setup Manager e distribuzione | Pianificato | Non implementato. |
-| Revisione globale delle icone | Parziale | Icona padre XF approvata. Destinazioni ancora premium-v2. |
+| Identità FLIX | Implementato (branding padre **VERIFY — G-VIS-ICO**) | `Flix.exe`, **Converti con FLIX**. Nei collaudi storici M5 il contratto HKCU ha registrato `flix-xf.ico` sul solo menu padre quando l’asset era accanto a `Flix.exe`; nell’albero corrente `src/Flix/flix-xf.ico` è eliminato e `flix.ico` non è tracciato — né il vecchio XF né un nuovo asset sono approvati per il prodotto finale. Il secondo collaudo FlipLab non ha approvato il monogramma sul tema chiaro. |
+| M7 — Setup Manager e distribuzione | Implementato e collaudato (laboratorio) | Setup Manager, `Setup.ps1`, `SetupManagerCore` e packaging Inno/sparse presenti e collaudati nel perimetro storico documentato (novembre 2026). Inno/Sparse **sospesi** come strategia primaria (**G-220**). **Full MSIX** è la direzione approvata ma **non** ancora qualificata per la produzione. **PUBLIC_RELEASE: NO-GO.** |
+| Revisione globale delle icone | Parziale | I frame premium 16, 20 e 24 sono stati trattati per il menu. I frame più grandi restano quelli precedenti. L’adattamento automatico del monogramma al tema non è disponibile per il valore `Icon` e resta un blocco architetturale. Il controllo in Esplora file delle icone nuove non è un PASS. |
 
 ### Perimetro del collaudo M5.4.6
 
@@ -115,15 +133,15 @@ Il menu originale `Software\Classes\*\shell\Flip.Convert` non viene riscritto n�
 
 Numerazione e dipendenze: [ROADMAP.md](../ROADMAP.md). Lo stato del branch è nella sezione 2.
 
-- **M7** non è iniziata. Il rebranding non l’ha avviata.
+- *(Stato anteriore al laboratorio M7, novembre 2026:)* **M7** non era ancora iniziata; il rebranding non l’aveva avviata. Nel branch consolidato successivo M7 di laboratorio è stata **implementata e collaudata** nel perimetro storico; la distribuzione primaria approvata resta **Full MSIX**, ancora non qualificata in produzione.
 
 | Fase | Categoria | Contenuto |
 |------|-----------|-----------|
 | M5.5 | Implementato | Menu documenti, con i motori disponibili. |
 | M5.6 | Collaudato nel perimetro M6 | Cinque conversioni reali, annullamento, concorrenza e rimozione. Non ogni destinazione a mano. |
 | M6 | Implementato | Pulizia del processo: niente ruota, suoni, gesture, tray, avvio automatico, host, mutex e IPC. |
-| Rebranding | Implementato, controllo visivo aperto | Nome FLIX, icona XF sul menu padre. FlipLab non eseguito. |
-| M7 | Pianificato | Pacchetto installabile e Setup Manager, con i requisiti della sezione 5. Non implementato. |
+| Rebranding | Implementato, controllo visivo aperto | Nome FLIX. Nei collaudi storici, icona XF sul menu padre tramite `flix-xf.ico` nel layout di installazione; branding corrente **VERIFY — G-VIS-ICO** (asset non approvato automaticamente). Collaudo visivo FlipLab non eseguito. |
+| M7 | Implementato (lab) / target MSIX aperto | Setup Manager e pacchetto installabile di laboratorio presenti e collaudati nel perimetro storico; requisiti della sezione 5 restano validi dove non superati da **Full MSIX**. Inno/Sparse sospesi come primari; **Full MSIX** non qualificato per produzione. |
 
 ---
 
@@ -133,10 +151,10 @@ I requisiti di questa sezione sono vincolanti per il prodotto finale. Descrivono
 
 ### Esperienza utente nel menu contestuale
 
-- Una voce principale: **«Converti con FLIX»**, con l’icona XF bianca immediatamente a sinistra. Il segno è tenue su un menu chiaro; il disegno approvato non è stato ricolorato.
+- Una voce principale: **«Converti con FLIX»**, con l’icona XF immediatamente a sinistra. Il testo della voce non cambia. Un ICO indicato dal valore `Icon` non segue da solo il tema chiaro o scuro. Nell’albero il monogramma approvato sul tema scuro resta il corpo chiaro con contorno scuro. Il nero pieno sul tema chiaro, con lo stesso file, non è ottenibile senza uscire dai verbi statici di M6.
 - **Sottomenu** con i soli formati di destinazione **realmente disponibili** sul sistema (motori installati, capacità native, dipendenze opzionali assenti → voce non mostrata).
-- **Icone premium** distinte per voce e formato, coerenti con la qualità visiva del prodotto. La revisione globale delle icone è una fase dedicata successiva (sezione 4). Il requisito resta approvato.
-- Dopo la scelta del formato si apre la **finestra centrale M4** (flusso di conversione esistente), **invariata** nel ruolo e nel layout concordato per M4.
+- **Icone premium** distinte per voce e formato. I frame piccoli sono stati semplificati nell’albero. Il requisito visivo resta aperto finché FlipLab non ricontrolla Esplora file.
+- Dopo la scelta del formato si apre la **finestra centrale M4**. Il ruolo e il layout della scheda restano quelli concordati. Al successo la finestra mostra 100% e «Chiudi», e resta aperta finché l’utente la chiude.
 
 ### Esclusioni esplicite (prodotto finale)
 
@@ -170,7 +188,7 @@ Queste esclusioni valgono per l’applicazione in esecuzione. Il processo di una
 
 ### FLIX Setup Manager
 
-Requisito approvato della fase **M7**. Non è implementato e non è stato avviato. Il prodotto che quel manager dovrà installare è FLIX. Il testo sotto è il requisito, non un installer esistente.
+Requisito approvato della fase **M7**. **Mandato A/B/FINAL/HOTFIX-01:** `scripts/Setup.ps1` e `Launch-Flix.ps1` delegano al core (`SetupCommandLine` + `SetupManagerCore`). Contratti in `contracts/`; collaudo lab con `-LabRoot` / `-SkipRegistry`. Nessuna installazione reale sull'account operatore ITC senza autorizzazione esplicita.
 
 Un **unico comando PowerShell** avvia il **Setup Manager interattivo** (bootstrap definitivo in fase **M7**; vedi [Bootstrap e distribuzione](#bootstrap-e-distribuzione)).
 
@@ -238,7 +256,7 @@ Dettaglio operativo: la voce `[4] Ripara FLIX` riallinea registrazione del menu,
 
 ### Bootstrap e distribuzione (M7)
 
-Requisiti documentati. **URL pubblico e dominio non ancora scelti**: non usare URL di esempio come se fossero operativi. Fase **M7**, non implementata.
+Requisiti documentati per l’esperienza di gestione approvata in fase **M7** (Setup Manager di laboratorio, collaudato nel perimetro storico). **URL pubblico e dominio non ancora scelti**: non usare URL di esempio come se fossero operativi. La **distribuzione primaria** approvata con G-220 è **Full MSIX** (deployment Windows), non ancora qualificata per produzione; i requisiti bootstrap HTTPS/Inno qui descritti restano **storici ove superati** da quella strategia, senza cancellare le evidenze di laboratorio.
 
 #### Download e fiducia
 
@@ -263,11 +281,11 @@ Requisiti documentati. **URL pubblico e dominio non ancora scelti**: non usare U
 - Nel sottomenu contestuale mostrare **solo** conversioni **realmente disponibili**.
 - La **distribuzione** di motori esterni (se prevista) richiede in M7: verifica **licenze**, **integrità** e politica **aggiornamenti**.
 
-I menu audio e video già presenti nel branch (M5.4) sono la categoria aggiuntiva dipendente da FFmpeg. Non rendono FFmpeg obbligatorio per le conversioni native.
+I menu audio e video già presenti nel branch (M5.4) sono la categoria aggiuntiva dipendente da FFmpeg. Non rendono FFmpeg obbligatorio per le conversioni native. Includerlo in un pacchetto richiede la build GPL-3 identificata, il testo della licenza e il sorgente corrispondente. Quel sorgente non è nell’albero: la modalità `-MediaEngine` non pubblica un pacchetto dichiarato completo.
 
-### Sequenza delle fasi
+### Sequenza delle fasi (stato corrente G-220)
 
-M7 non è iniziata.
+M7 di laboratorio: implementata e collaudata nel perimetro storico ([ROADMAP.md](../ROADMAP.md) § M7). Distribuzione pubblica primaria: **Full MSIX** approvata, qualificazione produzione **aperta**. **PUBLIC_RELEASE: NO-GO.**
 
 ---
 
@@ -278,5 +296,5 @@ M7 non è iniziata.
   - La sezione «Capabilities» distingue la base storica **FLIP 0.5.1** dallo sviluppo dei menu. Le conversioni audio e video restano condizionate a **FFmpeg**. Lo stato sintetico dell’albero di lavoro è la sezione 2 di questo documento.
   - La sezione «Definitive product architecture (approved)» indica questo documento come fonte vincolante. FLIX, in quell’accezione di prodotto distribuito, non è pubblicato.
   - In quel file non esiste una sezione «Stato storico».
-- Piano di numerazione e dipendenze M5–M7: [ROADMAP.md](../ROADMAP.md). La tabella iniziale riporta M5, M6 e il rebranding. M7 resta futura. **FLIX** è l’applicazione dell’albero di lavoro, non una release pubblicata.
+- Piano di numerazione e dipendenze M5–M7: [ROADMAP.md](../ROADMAP.md). La tabella iniziale riporta M5, M6 e il rebranding; la sezione M7 documenta laboratorio e target MSIX. **FLIX** è l’applicazione dell’albero di lavoro, non una release pubblicata.
 - Requisiti di Setup Manager, disinstallazione e bootstrap: sezioni [FLIX Setup Manager](#flix-setup-manager), [Disinstallazione](#disinstallazione) e [Bootstrap e distribuzione](#bootstrap-e-distribuzione) di questo documento.

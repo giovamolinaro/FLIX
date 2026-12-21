@@ -23,7 +23,7 @@ namespace Flix;
 // --install-context-menu-pdf-text-data e --remove-context-menu-pdf-text-data passano da ApplyContent.
 // Il metodo Install dei menu immagini continua a rifiutare queste chiavi.
 // Menu audio e video: le destinazioni arrivano dal catalogo, quindi da Policy.Outputs.
-// Senza FFmpeg il piano è vuoto e l'installazione viene rifiutata prima di scrivere.
+// L'installazione usa lo snapshot massimo (catalogo visibile); la disponibilità runtime resta sui motori rilevati.
 // Pandoc e LibreOffice non aggiungono voci. Nessun alias.
 // L'installazione controlla le icone premium-v2. La rimozione usa l'insieme massimo
 // e cancella solo le chiavi il cui proprietario è di questa applicazione, anche se le icone mancano.
@@ -31,7 +31,7 @@ namespace Flix;
 // Il ripristino può fallire e lasciare il Registro parziale.
 // --install-context-menu-audio-video e --remove-context-menu-audio-video passano da ApplyMedia.
 // Menu documenti: le destinazioni arrivano dal catalogo, quindi da Policy.Outputs.
-// Senza Pandoc il piano è vuoto e l'installazione viene rifiutata prima di scrivere.
+// L'installazione usa lo snapshot massimo (catalogo visibile); la disponibilità runtime resta sui motori rilevati.
 // LibreOffice abilita PDF e immagini; FFmpeg non aggiunge voci.
 // .markdown punta a .md e .htm punta a .html, con ExtendedSubCommandsKey.
 // L'installazione controlla le icone premium-v2. La rimozione usa l'insieme massimo
@@ -50,7 +50,7 @@ internal static class ContextMenuNext
     internal const string ParentKey = @"Software\Classes\SystemFileAssociations\.png\shell\Flix.Convert.Png";
     internal const string SubCommandsPath = @"SystemFileAssociations\.png\shell\Flix.Convert.Png";
     internal const string OwnerValue = "FlixOwner";
-    internal const string ParentIconFileName = "flix-xf.ico";
+    internal const string ParentIconFileName = "flix.ico";
     internal const string ExecutableFileName = "Flix.exe";
     internal const string LaboratorySegment = LegacyIdentity.LaboratoryPathSegment;
     internal const string InstallImagesCommand = "--install-context-menu-images";
@@ -131,7 +131,7 @@ internal static class ContextMenuNext
         try
         {
             if (remove) RemoveMediaMenus(executable, store);
-            else InstallMediaMenus(executable, engines, store);
+            else InstallMediaMenus(executable, MaximumMediaEngines, store);
             return 0;
         }
         catch (Exception ex) when (IsRegistryFailure(ex))
@@ -195,7 +195,7 @@ internal static class ContextMenuNext
         try
         {
             if (remove) RemoveDocumentMenus(executable, store);
-            else InstallDocumentMenus(executable, engines, store);
+            else InstallDocumentMenus(executable, MaximumDocumentEngines, store);
             return 0;
         }
         catch (Exception ex) when (IsRegistryFailure(ex))
@@ -360,8 +360,10 @@ internal static class ContextMenuNext
         return true;
     }
 
+    internal static Func<string, string, string>? CommandLineOverride;
+
     internal static string CommandLine(string executable, string format) =>
-        ContextMenuPreview.CommandLine(executable, format);
+        CommandLineOverride?.Invoke(executable, format) ?? ContextMenuPreview.CommandLine(executable, format);
 
     internal static string IconFileName(string format)
     {
@@ -398,6 +400,35 @@ internal static class ContextMenuNext
         string normalized = NormalizeImageExtension(extension);
         if (normalized.Equals(".png", StringComparison.Ordinal)) return ParentKey;
         return @"Software\Classes\SystemFileAssociations\" + normalized + @"\shell\" + MenuIdFor(normalized);
+    }
+
+    internal static bool HasRegisteredMenus(IRegistryStore registry, string executable)
+    {
+        foreach (string ext in ImageExtensions)
+        {
+            string key = ParentKeyFor(ext);
+            if (registry.KeyExists(key) && LegacyIdentity.MarkerMatches(registry, key, executable))
+                return true;
+        }
+        foreach (string ext in ContentExtensions)
+        {
+            string key = ContentParentKeyFor(ext);
+            if (registry.KeyExists(key) && LegacyIdentity.MarkerMatches(registry, key, executable))
+                return true;
+        }
+        foreach (string ext in MediaExtensions)
+        {
+            string key = MediaParentKeyFor(ext);
+            if (registry.KeyExists(key) && LegacyIdentity.MarkerMatches(registry, key, executable))
+                return true;
+        }
+        foreach (string ext in DocumentExtensions)
+        {
+            string key = DocumentParentKeyFor(ext);
+            if (registry.KeyExists(key) && LegacyIdentity.MarkerMatches(registry, key, executable))
+                return true;
+        }
+        return false;
     }
 
     internal static string SubCommandsPathFor(string extension)
@@ -633,12 +664,11 @@ internal static class ContextMenuNext
     internal static void InstallMediaMenus(string executable, ContextMenuCatalog.EngineSnapshot engines, IRegistryStore store)
     {
         string full = RequireMediaRegistryExecutable(executable);
-        var blueprints = PlanMediaMenus(engines);
-        if (!engines.Ffmpeg)
-            throw new IOException("FFmpeg assente: nessun menu audio o video è installabile. Nessuna chiave è stata scritta.");
+        var visibility = MaximumMediaEngines;
+        var blueprints = PlanMediaMenus(visibility);
         if (blueprints.Length != MediaExtensions.Count)
             throw new IOException("Il piano audio e video non è completo. Nessuna chiave è stata scritta.");
-        var plans = CreateMediaPlans(full, engines);
+        var plans = CreateMediaPlans(full, visibility);
         if (!MediaIconsReady(full))
             throw new IOException("Icone non disponibili: nessuna chiave del menu è stata registrata.");
         InstallMediaPlans(plans, store);
@@ -690,11 +720,15 @@ internal static class ContextMenuNext
     internal static void EnsureIcons(ContextMenuPlan plan)
     {
         if (!ParentIconReady(plan.Executable))
-            throw new IOException("Icona XF del menu padre assente o non valida: " + ParentIconFileName);
+            throw new IOException("Icona FLIX del menu padre assente o non valida: " + ParentIconFileName);
+        string? directory = Path.GetDirectoryName(plan.Executable);
+        if (string.IsNullOrWhiteSpace(directory))
+            throw new IOException("Percorso eseguibile assente.");
         foreach (string format in plan.Formats)
         {
-            if (!ContextMenuPreview.IconIsValid(plan.Icon(format)))
-                throw new IOException("Icona del menu PNG assente o non valida: " + plan.Icon(format));
+            string path = Path.GetFullPath(Path.Combine(directory, IconFileName(format)));
+            if (!ContextMenuPreview.IconIsValid(path))
+                throw new IOException("Icona destinazione assente o non valida: " + path);
         }
     }
 
@@ -879,7 +913,6 @@ internal static class ContextMenuNext
         {
             string verb = Verb(parentKey, entry.TargetFormat);
             values.Add(new(verb, "MUIVerb", entry.Title));
-            values.Add(new(verb, "Icon", Path.GetFullPath(Path.Combine(directory, IconFileName(entry.TargetFormat)))));
             values.Add(new(verb, "MultiSelectModel", "Single"));
             values.Add(new(verb, "NeverDefault", ""));
             values.Add(new(verb, OwnerValue, blueprint.MenuId));
@@ -1184,7 +1217,7 @@ internal static class ContextMenuNext
             value.Key.Equals(root, StringComparison.OrdinalIgnoreCase)
             && value.Name.Equals("Icon", StringComparison.OrdinalIgnoreCase)
             && value.Data.EndsWith(ParentIconFileName, StringComparison.OrdinalIgnoreCase));
-        if (!found) throw new IOException("Il menu padre richiede l'icona XF.");
+        if (!found) throw new IOException("Il menu padre richiede l'icona FLIX.");
     }
 
     static void RequireIconValue(string root, RegistryValue value, string premiumMessage)
@@ -1192,11 +1225,10 @@ internal static class ContextMenuNext
         if (value.Key.Equals(root, StringComparison.OrdinalIgnoreCase))
         {
             if (!value.Data.EndsWith(ParentIconFileName, StringComparison.OrdinalIgnoreCase))
-                throw new IOException("Il menu padre richiede l'icona XF.");
+                throw new IOException("Il menu padre richiede l'icona FLIX.");
             return;
         }
-        if (!value.Data.EndsWith("-premium-v2.ico", StringComparison.OrdinalIgnoreCase))
-            throw new IOException(premiumMessage);
+        throw new IOException("UX-09: le voci figlio non devono dichiarare un'icona nel menu classico.");
     }
 
     internal static string LegacyMenuId(string menuId)
@@ -1403,7 +1435,6 @@ internal static class ContextMenuNext
         {
             string verb = Verb(parentKey, entry.TargetFormat);
             values.Add(new(verb, "MUIVerb", entry.Title));
-            values.Add(new(verb, "Icon", Path.GetFullPath(Path.Combine(directory, IconFileName(entry.TargetFormat)))));
             values.Add(new(verb, "MultiSelectModel", "Single"));
             values.Add(new(verb, "NeverDefault", ""));
             values.Add(new(verb, OwnerValue, blueprint.MenuId));
@@ -1584,7 +1615,6 @@ internal static class ContextMenuNext
         {
             string verb = Verb(parentKey, entry.TargetFormat);
             values.Add(new(verb, "MUIVerb", entry.Title));
-            values.Add(new(verb, "Icon", Path.GetFullPath(Path.Combine(directory, IconFileName(entry.TargetFormat)))));
             values.Add(new(verb, "MultiSelectModel", "Single"));
             values.Add(new(verb, "NeverDefault", ""));
             values.Add(new(verb, OwnerValue, blueprint.MenuId));
@@ -1652,15 +1682,14 @@ internal static class ContextMenuNext
     internal static void InstallDocumentMenus(string executable, ContextMenuCatalog.EngineSnapshot engines, IRegistryStore store)
     {
         string full = RequireDocumentRegistryExecutable(executable);
-        var blueprints = PlanDocumentMenus(engines);
-        if (!engines.Pandoc)
-            throw new IOException("Pandoc assente: il piano documenti è vuoto e nessun menu è installabile. Nessuna chiave è stata scritta.");
+        var visibility = MaximumDocumentEngines;
+        var blueprints = PlanDocumentMenus(visibility);
         if (blueprints.Length == 0)
             throw new IOException("Il piano documenti è vuoto. Nessuna chiave è stata scritta.");
         if (blueprints.Length != DocumentExtensions.Count)
             throw new IOException("Il piano documenti non è completo. Nessuna chiave è stata scritta.");
-        var plans = CreateDocumentPlans(full, engines);
-        if (!DocumentIconsReady(full, engines))
+        var plans = CreateDocumentPlans(full, visibility);
+        if (!DocumentIconsReady(full, visibility))
             throw new IOException("Icone non disponibili: nessuna chiave del menu è stata registrata.");
         InstallDocumentPlans(plans, store);
     }
@@ -1817,7 +1846,6 @@ internal static class ContextMenuNext
         {
             string verb = Verb(parentKey, entry.TargetFormat);
             values.Add(new(verb, "MUIVerb", entry.Title));
-            values.Add(new(verb, "Icon", Path.GetFullPath(Path.Combine(directory, IconFileName(entry.TargetFormat)))));
             values.Add(new(verb, "MultiSelectModel", "Single"));
             values.Add(new(verb, "NeverDefault", ""));
             values.Add(new(verb, OwnerValue, blueprint.MenuId));

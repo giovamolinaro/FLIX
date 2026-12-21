@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO;
 using System.Security;
 using System.Text.Json;
@@ -7,6 +8,13 @@ internal static class InputTests
 {
     internal static int Run()
     {
+        string? evidenceRoot = Environment.GetEnvironmentVariable("FLIX_TEST_EVIDENCE_ROOT");
+        if (!string.IsNullOrWhiteSpace(evidenceRoot))
+        {
+            string logs = Path.Combine(Path.GetFullPath(evidenceRoot), "logs");
+            Directory.CreateDirectory(logs);
+            Evidence.DirectoryPath = logs;
+        }
         if (Environment.GetCommandLineArgs().Any(arg => arg.Equals("--image-matrix-only", StringComparison.Ordinal)))
             return ImageMatrixTests.Run();
         if (Environment.GetCommandLineArgs().Any(arg => arg.Equals("--content-matrix-only", StringComparison.Ordinal)))
@@ -95,6 +103,8 @@ internal static class InputTests
         }
         finally { Evidence.DirectoryPath = priorLog; }
         Directory.CreateDirectory(Evidence.DirectoryPath);
+        TimingLogPath = Path.Combine(Evidence.DirectoryPath, "input-tests-timing.jsonl");
+        SetupTests.BindTimingLog(TimingLogPath);
         string cleanupRoot = Path.Combine(Evidence.DirectoryPath, "cleanup-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(cleanupRoot);
         string cleanupJob = Path.Combine(cleanupRoot, ".flix-job-" + Guid.NewGuid().ToString("N"));
@@ -115,7 +125,9 @@ internal static class InputTests
         AddMediaMenuBlueprintChecks(checks);
         AddMediaMenuInstallChecks(checks);
         AddDocumentMenuChecks(checks);
+        SetupTests.AddChecks(checks);
         AddMenuProgressChecks(checks);
+        AddPathGuardChecks(checks);
         File.WriteAllText(Path.Combine(Evidence.DirectoryPath, "input-tests.json"),
             JsonSerializer.Serialize(new { utc = DateTimeOffset.UtcNow, passed = checks.Count(c => c.Value), failed = checks.Count(c => !c.Value), checks }, new JsonSerializerOptions { WriteIndented = true }));
         return checks.All(c => c.Value) ? 0 : 1;
@@ -156,10 +168,50 @@ internal static class InputTests
         }
     }
 
+    static string? TimingLogPath;
+
     static void Check(Dictionary<string, bool> checks, string name, Func<bool> test)
     {
-        try { checks[name] = test(); }
-        catch (Exception ex) { Console.Error.WriteLine(name + ": " + ex); checks[name] = false; }
+        DateTimeOffset started = DateTimeOffset.UtcNow;
+        var clock = Stopwatch.StartNew();
+        string outcome = "FAIL";
+        string last = name;
+        try
+        {
+            bool ok = test();
+            checks[name] = ok;
+            outcome = ok ? "PASS" : "FAIL";
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine(name + ": " + ex);
+            checks[name] = false;
+            outcome = "EXCEPTION";
+            last = ex.GetType().Name + ": " + ex.Message;
+        }
+        finally
+        {
+            clock.Stop();
+            if (!string.IsNullOrWhiteSpace(TimingLogPath))
+            {
+                try
+                {
+                    var row = JsonSerializer.Serialize(new
+                    {
+                        id = name,
+                        startedUtc = started.ToString("O"),
+                        endedUtc = DateTimeOffset.UtcNow.ToString("O"),
+                        durationMs = (int)clock.Elapsed.TotalMilliseconds,
+                        processId = Environment.ProcessId,
+                        lastOperation = last,
+                        outcome
+                    });
+                    File.AppendAllText(TimingLogPath, row + Environment.NewLine);
+                }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
+            }
+        }
     }
 
     static bool PngToJpg(string photo, byte[] original, ContextMenuCatalog.EngineSnapshot engines)
@@ -206,7 +258,7 @@ internal static class InputTests
         bool wav = MenuConversion.TryPrepare(new MenuConversion.Request("WAV", mp3), engines, out _, out string wavError);
         bool docx = MenuConversion.TryPrepare(new MenuConversion.Request("DOCX", photo), engines, out _, out string docxError);
         bool same = MenuConversion.TryPrepare(new MenuConversion.Request("JPG", jpg), engines, out _, out string sameError);
-        return !wav && wavError.Contains("non disponibile", StringComparison.Ordinal)
+        return wav && wavError.Length == 0
             && !docx && docxError.Contains("DOCX", StringComparison.Ordinal)
             && !same && sameError.Contains("non disponibile", StringComparison.Ordinal);
     }
@@ -382,6 +434,14 @@ internal static class InputTests
         return true;
     }
 
+    static void AppendChildEvidence(System.Diagnostics.ProcessStartInfo start)
+    {
+        string evidence = Evidence.DirectoryPath;
+        if (string.IsNullOrWhiteSpace(evidence)) return;
+        start.ArgumentList.Add("--evidence");
+        start.ArgumentList.Add(evidence);
+    }
+
     static bool ExitsWithoutResident(string exe, string[] args)
     {
         var start = new System.Diagnostics.ProcessStartInfo(exe)
@@ -391,6 +451,7 @@ internal static class InputTests
             WorkingDirectory = Path.GetDirectoryName(exe) ?? ""
         };
         foreach (string arg in args) start.ArgumentList.Add(arg);
+        AppendChildEvidence(start);
         using var process = System.Diagnostics.Process.Start(start);
         if (process == null) return false;
         try
@@ -465,6 +526,7 @@ internal static class InputTests
         start.ArgumentList.Add(format);
         start.ArgumentList.Add("--files");
         start.ArgumentList.Add(file);
+        AppendChildEvidence(start);
         var process = System.Diagnostics.Process.Start(start) ?? throw new InvalidOperationException("Processo non avviato.");
         var done = Task.Run(() =>
         {
@@ -563,12 +625,8 @@ internal static class InputTests
                 && request.Format == format
                 && request.File == photo;
         });
-        bool icons = ContextMenuPreview.Formats.All(format =>
-        {
-            string icon = plan.Icon(format);
-            return icon == @"C:\Programmi\Altro\" + ContextMenuPreview.IconFileName(format)
-                && icon.IndexOf('"') < 0;
-        });
+        bool icons = !plan.Values.Any(value => value.Name.Equals("Icon", StringComparison.OrdinalIgnoreCase)
+            && value.Data.Contains("-premium-v2.ico", StringComparison.OrdinalIgnoreCase));
         return commands && icons;
     }
 
@@ -580,7 +638,7 @@ internal static class InputTests
         foreach (string format in ContextMenuPreview.Formats)
         {
             string path = Path.Combine(directory, ContextMenuPreview.IconFileName(format));
-            if (!ContextMenuPreview.IconIsValid(path) || !plan.Icon(format).EndsWith(ContextMenuPreview.IconFileName(format), StringComparison.OrdinalIgnoreCase)) return false;
+            if (!ContextMenuPreview.IconIsValid(path)) return false;
             hashes.Add(Convert.ToHexString(File.ReadAllBytes(path)));
         }
         string application = Path.Combine(directory, ContextMenuNext.ParentIconFileName);
@@ -823,12 +881,8 @@ internal static class InputTests
                 && request.Format == format
                 && request.File == photo;
         });
-        bool icons = ContextMenuNext.Formats.All(format =>
-        {
-            string icon = plan.Icon(format);
-            return icon == @"C:\Programmi\Altro\" + ContextMenuPreview.IconFileName(format)
-                && icon.IndexOf('"') < 0;
-        });
+        bool icons = !plan.Values.Any(value => value.Name.Equals("Icon", StringComparison.OrdinalIgnoreCase)
+            && value.Data.Contains("-premium-v2.ico", StringComparison.OrdinalIgnoreCase));
         return commands && icons;
     }
 
@@ -841,12 +895,10 @@ internal static class InputTests
             string path = Path.Combine(AppContext.BaseDirectory, name);
             return File.Exists(path) && ContextMenuPreview.IconIsValid(path);
         });
-        bool menu = ContextMenuNext.Formats.All(format =>
-        {
-            string icon = plan.Icon(format);
-            return icon.EndsWith(ContextMenuPreview.IconFileName(format), StringComparison.OrdinalIgnoreCase)
-                && ContextMenuPreview.IconIsValid(Path.Combine(AppContext.BaseDirectory, ContextMenuPreview.IconFileName(format)));
-        });
+        bool menu = plan.Values.Any(value => value.Name.Equals("Icon", StringComparison.OrdinalIgnoreCase)
+            && value.Data.EndsWith(ContextMenuNext.ParentIconFileName, StringComparison.OrdinalIgnoreCase))
+            && !plan.Values.Any(value => value.Name.Equals("Icon", StringComparison.OrdinalIgnoreCase)
+                && value.Data.Contains("-premium-v2.ico", StringComparison.OrdinalIgnoreCase));
         return premium && menu;
     }
 
@@ -1088,12 +1140,11 @@ internal static class InputTests
             }
             if (plans[i].Extension != ".png" && keys.Any(key => cli.Keys.Contains(key, StringComparer.OrdinalIgnoreCase))) return false;
         }
-        bool destinationIcons = new[] { "jpg", "pdf", "webp", "bmp", "tiff", "gif" }.All(format =>
-            cli.Values.Any(value => value.Name.Equals("Icon", StringComparison.OrdinalIgnoreCase)
-                && value.Data.Contains("flix-menu-" + format + "-premium-v2.ico", StringComparison.OrdinalIgnoreCase)));
-        bool sourceIconAbsent = !cli.Values.Any(value => value.Name.Equals("Icon", StringComparison.OrdinalIgnoreCase)
-            && value.Data.Contains("flix-menu-png-premium", StringComparison.OrdinalIgnoreCase));
-        return cli.Value(ContextMenuNext.ParentKey, "NeverDefault") == "" && destinationIcons && sourceIconAbsent;
+        bool parentIconPresent = cli.Values.Any(value => value.Name.Equals("Icon", StringComparison.OrdinalIgnoreCase)
+            && value.Data.EndsWith(ContextMenuNext.ParentIconFileName, StringComparison.OrdinalIgnoreCase));
+        bool childIconsAbsent = !cli.Values.Any(value => value.Name.Equals("Icon", StringComparison.OrdinalIgnoreCase)
+            && value.Data.Contains("-premium-v2.ico", StringComparison.OrdinalIgnoreCase));
+        return cli.Value(ContextMenuNext.ParentKey, "NeverDefault") == "" && parentIconPresent && childIconsAbsent;
     }
 
     static bool NextMissingIconsBlockRegistration(ContextMenuCatalog.EngineSnapshot engines)
@@ -1222,7 +1273,7 @@ internal static class InputTests
                     string command = store.Read(ContextMenuNext.VerbKey(format) + @"\command", "") ?? "";
                     string icon = store.Read(ContextMenuNext.VerbKey(format), "Icon") ?? "";
                     return command.Contains("--convert-menu " + format, StringComparison.Ordinal)
-                        && icon.EndsWith(ContextMenuPreview.IconFileName(format), StringComparison.OrdinalIgnoreCase);
+                        && string.IsNullOrEmpty(icon);
                 });
             bool foreignKept = store.Read(ContextMenuPreview.OriginalMenuKey, "") == LegacyIdentity.OriginalMenuVerb
                 && store.Read(ContextMenuPreview.OriginalMenuKey + @"\command", "") == LegacyIdentity.OriginalMenuCommand
@@ -1374,9 +1425,8 @@ internal static class InputTests
                 {
                     string verb = blueprint.ParentKey + @"\shell\" + format.ToLowerInvariant();
                     string command = store.Read(verb + @"\command", "") ?? "";
-                    string icon = store.Read(verb, "Icon") ?? "";
                     if (command != "\"" + exe + "\" --convert-menu " + format + " --files \"%1\"") return false;
-                    if (!icon.EndsWith(ContextMenuNext.IconFileName(format), StringComparison.OrdinalIgnoreCase)) return false;
+                    if (!string.IsNullOrEmpty(store.Read(verb, "Icon"))) return false;
                     if (!MenuConversion.TryParse(new[] { "--convert-menu", format, "--files", @"C:\My Photos\foto.png" }, out var request, out _)) return false;
                     if (request.Format != format) return false;
                 }
@@ -1871,8 +1921,7 @@ internal static class InputTests
             {
                 string icon = store.Read(ContextMenuNext.VerbKey(format), "Icon") ?? "";
                 string command = store.Read(ContextMenuNext.VerbKey(format) + @"\command", "") ?? "";
-                if (!icon.EndsWith(ContextMenuNext.IconFileName(format), StringComparison.OrdinalIgnoreCase)) return false;
-                if (icon.EndsWith(ContextMenuNext.ParentIconFileName, StringComparison.OrdinalIgnoreCase)) return false;
+                if (!string.IsNullOrEmpty(icon)) return false;
                 if (!command.Contains("\\Flix.exe\"", StringComparison.OrdinalIgnoreCase) || !command.Contains("--convert-menu " + format, StringComparison.Ordinal)) return false;
             }
             if (store.KeyExists(legacyCommand)) return false;
@@ -1948,7 +1997,7 @@ internal static class InputTests
     static string ImageLab(string name) =>
         Path.Combine(Path.GetTempPath(), ContextMenuNext.LaboratorySegment, name + "-" + Guid.NewGuid().ToString("N"));
 
-    static void DeleteLab(string directory)
+    internal static void DeleteLab(string directory)
     {
         try { if (Directory.Exists(directory)) Directory.Delete(directory, true); }
         catch (IOException) { }
@@ -2017,8 +2066,11 @@ internal static class InputTests
             Check(checks, "menu_progress_late_update_ignored", () => LateUpdateIgnored(photo));
             Check(checks, "menu_progress_busy_does_not_cancel_other", () => BusyDoesNotCancelOther());
             Check(checks, "menu_progress_no_balloon_and_no_wheel", () => MenuSkipsBalloonAndWheel(photo));
+            Check(checks, "menu_progress_close_without_timeout", () => SuccessWaitsForClose());
             Check(checks, "menu_preview_graphic_copy_unchanged", () => PreviewCopyUnchanged());
             Check(checks, "menu_progress_ipc_wire_unchanged", () => ProgressLeavesIpcUnchanged(photo));
+            Check(checks, "menu_window_live_draggable", () => MenuProgressWindow.LiveWindowDraggable);
+            Check(checks, "menu_window_offset_step", () => MenuWindowPlacement.OffsetStep == 28 && MenuWindowPlacement.MaxCascadeSlots >= 8);
         }
         finally
         {
@@ -2261,13 +2313,39 @@ internal static class InputTests
             && MenuProgressWindow.RunningStatus == "Conversione in corso..."
             && MenuProgressWindow.PartialPercentText == "40%"
             && MenuProgressWindow.SuccessStatus == "Conversione completata"
-            && MenuProgressWindow.OpenFolderText == "Apri cartella"
-            && MenuProgressWindow.PreviewOpenTip == "Anteprima: nessuna cartella viene aperta."
+            && MenuProgressWindow.ActionLabel(MenuProgressModel.View.Success) == MenuProgressWindow.CloseText
+            && !MenuProgressWindow.OpensFolderOnSuccess
+            && MenuProgressWindow.SuccessAutoCloseMilliseconds == 0
             && MenuProgressWindow.ErrorStatus == "Conversione non riuscita."
             && MenuProgressWindow.ErrorDetail == "Il file originale non è stato modificato."
             && MenuProgressWindow.CancelledStatus == "Conversione annullata"
             && MenuProgressWindow.CancelText == "Annulla"
             && MenuProgressWindow.CloseText == "Chiudi";
+    }
+
+    static bool SuccessWaitsForClose()
+    {
+        return !MenuProgressWindow.OpensFolderOnSuccess
+            && MenuProgressWindow.SuccessAutoCloseMilliseconds == 0
+            && MenuProgressWindow.ActionLabel(MenuProgressModel.View.Success) == MenuProgressWindow.CloseText
+            && MenuProgressWindow.ActionLabel(MenuProgressModel.View.Error) == MenuProgressWindow.CloseText
+            && MenuProgressWindow.ActionLabel(MenuProgressModel.View.Cancelled) == MenuProgressWindow.CloseText
+            && MenuProgressWindow.ActionLabel(MenuProgressModel.View.Busy) == MenuProgressWindow.CloseText
+            && MenuProgressWindow.ActionLabel(MenuProgressModel.View.Indeterminate) == MenuProgressWindow.CancelText
+            && MenuProgressWindow.ActionLabel(MenuProgressModel.View.Determinate) == MenuProgressWindow.CancelText
+            && MenuProgressWindow.ActionIsPrimary(MenuProgressModel.View.Success)
+            && !MenuProgressWindow.ActionIsPrimary(MenuProgressModel.View.Error)
+            && !MenuProgressWindow.ActionIsPrimary(MenuProgressModel.View.Cancelled)
+            && MenuProgressWindow.DecideClick(false, MenuProgressModel.View.Success) == MenuProgressWindow.Click.CloseWindow
+            && MenuProgressWindow.DecideClick(true, MenuProgressModel.View.Success) == MenuProgressWindow.Click.CloseWindow
+            && MenuProgressWindow.DecideClick(false, MenuProgressModel.View.Error) == MenuProgressWindow.Click.CloseWindow
+            && MenuProgressWindow.DecideClick(false, MenuProgressModel.View.Cancelled) == MenuProgressWindow.Click.CloseWindow
+            && MenuProgressWindow.DecideClick(false, MenuProgressModel.View.Busy) == MenuProgressWindow.Click.CloseWindow
+            && MenuProgressWindow.DecideClick(false, MenuProgressModel.View.Indeterminate) == MenuProgressWindow.Click.CancelJob
+            && MenuProgressWindow.DecideClick(false, MenuProgressModel.View.Determinate) == MenuProgressWindow.Click.CancelJob
+            && MenuProgressWindow.DecideClick(true, MenuProgressModel.View.Indeterminate) == MenuProgressWindow.Click.ShowCancelled
+            && MenuProgressWindow.DecideClick(true, MenuProgressModel.View.Determinate) == MenuProgressWindow.Click.ShowCancelled
+            && MenuProgressWindow.DecideClick(true, MenuProgressModel.View.Error) == MenuProgressWindow.Click.CloseWindow;
     }
 
     static bool ProgressLeavesIpcUnchanged(string photo)
@@ -2507,9 +2585,8 @@ internal static class InputTests
                 var values = ContextMenuNext.DescribeContentMenu(plan, isolated);
                 foreach (string format in plan.Formats)
                 {
-                    string icon = values.Single(value => value.Key.EndsWith(@"\shell\" + format.ToLowerInvariant(), StringComparison.OrdinalIgnoreCase) && value.Name == "Icon").Data;
-                    if (!icon.EndsWith(ContextMenuNext.IconFileName(format), StringComparison.OrdinalIgnoreCase)) return false;
-                    if (File.Exists(icon)) return false;
+                    if (values.Any(value => value.Key.EndsWith(@"\shell\" + format.ToLowerInvariant(), StringComparison.OrdinalIgnoreCase)
+                        && value.Name.Equals("Icon", StringComparison.OrdinalIgnoreCase))) return false;
                 }
             }
         }
@@ -2672,7 +2749,7 @@ internal static class InputTests
                     if (Value(values, verb, "MultiSelectModel") != "Single") return false;
                     if (Value(values, verb, "NeverDefault") != "") return false;
                     if (Value(values, verb, ContextMenuNext.OwnerValue) != blueprint.MenuId) return false;
-                    if (!Value(values, verb, "Icon").EndsWith(ContextMenuNext.IconFileName(format), StringComparison.OrdinalIgnoreCase)) return false;
+                    if (values.Any(value => value.Key.Equals(verb, StringComparison.OrdinalIgnoreCase) && value.Name.Equals("Icon", StringComparison.OrdinalIgnoreCase))) return false;
                     if (Value(values, verb + @"\command", "") != "\"" + exe + "\" --convert-menu " + format + " --files \"%1\"") return false;
                     if (Value(values, verb + @"\command", ContextMenuNext.OwnerValue) != blueprint.MenuId) return false;
                 }
@@ -2742,9 +2819,7 @@ internal static class InputTests
                 if (!commandKeys.Add(commandKey)) return false;
                 if (store.Read(commandKey, "") != "\"" + Path.GetFullPath(exe) + "\" --convert-menu " + format + " --files \"%1\"") return false;
                 if (store.Read(commandKey, ContextMenuNext.OwnerValue) != blueprint.MenuId) return false;
-                string icon = store.Read(verb, "Icon") ?? "";
-                if (!icon.EndsWith(ContextMenuNext.IconFileName(format), StringComparison.OrdinalIgnoreCase)) return false;
-                if (!icon.EndsWith("-premium-v2.ico", StringComparison.OrdinalIgnoreCase)) return false;
+                if (!string.IsNullOrEmpty(store.Read(verb, "Icon"))) return false;
                 if (store.Read(verb, "MUIVerb") != "Converti in " + format) return false;
                 if (store.Read(verb, ContextMenuNext.OwnerValue) != blueprint.MenuId) return false;
                 if (!MenuConversion.TryParse(["--convert-menu", format, "--files", @"C:\Documenti\nota.pdf"], out var request, out _)) return false;
@@ -3579,9 +3654,8 @@ internal static class InputTests
             var values = ContextMenuNext.DescribeMediaMenu(plan, isolated);
             foreach (string format in plan.Formats)
             {
-                string icon = values.Single(value => value.Key.EndsWith(@"\shell\" + format.ToLowerInvariant(), StringComparison.OrdinalIgnoreCase) && value.Name == "Icon").Data;
-                if (!icon.EndsWith(ContextMenuNext.IconFileName(format), StringComparison.OrdinalIgnoreCase)) return false;
-                if (File.Exists(icon)) return false;
+                if (values.Any(value => value.Key.EndsWith(@"\shell\" + format.ToLowerInvariant(), StringComparison.OrdinalIgnoreCase)
+                    && value.Name.Equals("Icon", StringComparison.OrdinalIgnoreCase))) return false;
                 used.Add(format);
             }
             if (values.Any(value => value.Name.Equals("Icon", StringComparison.OrdinalIgnoreCase)
@@ -3725,7 +3799,7 @@ internal static class InputTests
         var pandoc = new ContextMenuCatalog.EngineSnapshot(true, false, false);
         string photo = @"C:\Audio\brano.mp3";
         Check(checks, "media_install_ffmpeg_fifteen_menus", () => MediaInstallWithFfmpeg(ffmpeg));
-        Check(checks, "media_install_ffmpeg_absent_no_write", () => MediaInstallWithoutFfmpeg(ffmpeg, absent));
+        Check(checks, "media_full_catalog_without_ffmpeg", () => MediaFullCatalogWithoutFfmpeg(ffmpeg, absent));
         Check(checks, "media_install_icons_gate_no_write", () => MediaInstallIconsGate(ffmpeg));
         Check(checks, "media_foreign_owner_no_write", () => MediaForeignOwnerPreserved(ffmpeg));
         Check(checks, "media_install_rollback_restores", () => MediaInstallRollback(ffmpeg));
@@ -3806,10 +3880,7 @@ internal static class InputTests
                 if (!commandKeys.Add(commandKey)) return false;
                 if (store.Read(commandKey, "") != "\"" + full + "\" --convert-menu " + format + " --files \"%1\"") return false;
                 if (store.Read(commandKey, ContextMenuNext.OwnerValue) != blueprint.MenuId) return false;
-                string icon = store.Read(verb, "Icon") ?? "";
-                string expectedIcon = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(full)!, ContextMenuNext.IconFileName(format)));
-                if (!icon.Equals(expectedIcon, StringComparison.OrdinalIgnoreCase)) return false;
-                if (!icon.EndsWith("-premium-v2.ico", StringComparison.OrdinalIgnoreCase)) return false;
+                if (!string.IsNullOrEmpty(store.Read(verb, "Icon"))) return false;
                 if (store.Read(verb, "MUIVerb") != "Converti in " + format) return false;
                 if (store.Read(verb, ContextMenuNext.OwnerValue) != blueprint.MenuId) return false;
                 if (store.Read(verb, "MultiSelectModel") != "Single" || store.Read(verb, "NeverDefault") != "") return false;
@@ -3848,32 +3919,18 @@ internal static class InputTests
         finally { DeleteLab(directory); }
     }
 
-    static bool MediaInstallWithoutFfmpeg(ContextMenuCatalog.EngineSnapshot ffmpeg, ContextMenuCatalog.EngineSnapshot absent)
+    static bool MediaFullCatalogWithoutFfmpeg(ContextMenuCatalog.EngineSnapshot ffmpeg, ContextMenuCatalog.EngineSnapshot absent)
     {
         if (!PrepareMediaLab("media-no-ffmpeg", out string directory, out string exe)) return false;
         try
         {
             if (ContextMenuNext.PlanMediaMenus(absent).Length != 0 || ContextMenuNext.PlanMediaMenus(ffmpeg).Length != 15) return false;
-            var sentinel = new MemoryRegistryStore();
-            sentinel.Write(ContextMenuPreview.OriginalMenuKey, "", LegacyIdentity.OriginalMenuVerb);
-            string before = sentinel.Export();
-            bool threw = false;
-            try { ContextMenuNext.InstallMediaMenus(exe, absent, sentinel); }
-            catch (IOException ex)
-            {
-                threw = ex.Message.Contains("FFmpeg assente", StringComparison.Ordinal)
-                    && ex.Message.Contains("Nessuna chiave è stata scritta", StringComparison.Ordinal)
-                    && !ex.Message.Contains("Icone non disponibili", StringComparison.Ordinal)
-                    && !ex.Message.Contains("non è atomica", StringComparison.Ordinal);
-            }
-            if (!threw || sentinel.Export() != before || sentinel.KeyExists(ContextMenuNext.MediaParentKeyFor(".mp3"))) return false;
-            var touch = new TouchRegistry();
-            int code = RunMediaCommand([ContextMenuNext.InstallMediaCommand], exe, touch, absent, out string error);
-            return code == 1
-                && touch.Calls == 0
-                && error.Contains("FFmpeg assente", StringComparison.Ordinal)
-                && error.Contains("Nessuna chiave è stata scritta", StringComparison.Ordinal)
-                && !error.Contains("garantito", StringComparison.OrdinalIgnoreCase);
+            var store = new MemoryRegistryStore();
+            int code = RunMediaCommand([ContextMenuNext.InstallMediaCommand], exe, store, absent, out string error);
+            return code == 0
+                && error.Length == 0
+                && store.KeyExists(ContextMenuNext.MediaParentKeyFor(".mp3"))
+                && MediaMenusMatch(store, exe, ffmpeg);
         }
         finally { DeleteLab(directory); }
     }
@@ -4279,7 +4336,7 @@ internal static class InputTests
         Check(checks, "documents_plan_commands_and_properties", () => DocumentPlanCommands(officeFfmpeg));
         Check(checks, "documents_install_with_pandoc_and_office", () => DocumentInstallOffice(office, officeFfmpeg));
         Check(checks, "documents_install_pandoc_without_office", () => DocumentInstallWithoutOffice(pandoc, office));
-        Check(checks, "documents_pandoc_absent_no_write", () => DocumentPandocAbsentNoWrite(absent, office));
+        Check(checks, "documents_full_catalog_without_pandoc", () => DocumentFullCatalogWithoutPandoc(absent, office));
         Check(checks, "documents_icons_gate_no_write", () => DocumentIconsGate(office, pandoc));
         Check(checks, "documents_foreign_owner_preserved", () => DocumentForeignOwner(office));
         Check(checks, "documents_backup_rollback_write_and_delete", () => DocumentRollback(office));
@@ -4309,7 +4366,7 @@ internal static class InputTests
         return all.Where(format => !format.Equals(source, StringComparison.Ordinal)).ToArray();
     }
 
-    static bool PrepareDocumentLab(string name, out string directory, out string exe)
+    internal static bool PrepareDocumentLab(string name, out string directory, out string exe)
     {
         directory = ImageLab(name);
         Directory.CreateDirectory(directory);
@@ -4470,7 +4527,8 @@ internal static class InputTests
             {
                 DocumentExpect(plan.Command(format) == "\"" + exe + "\" --convert-menu " + format + " --files \"%1\"", format);
                 DocumentExpect(plan.VerbTitle(format) == "Converti in " + format, format);
-                DocumentExpect(plan.Icon(format).EndsWith(ContextMenuNext.IconFileName(format), StringComparison.OrdinalIgnoreCase), format);
+                DocumentExpect(!plan.Values.Any(value => value.Key.StartsWith(root + @"\shell\", StringComparison.OrdinalIgnoreCase)
+                    && value.Name.Equals("Icon", StringComparison.OrdinalIgnoreCase)), format);
                 DocumentExpect(MenuConversion.TryParse(["--convert-menu", format, "--files", @"C:\Documenti\nota.md"], out var request, out _), format);
                 DocumentExpect(request.Format == format && request.File == @"C:\Documenti\nota.md", format);
             }
@@ -4507,10 +4565,7 @@ internal static class InputTests
                 if (!commandKeys.Add(commandKey)) return false;
                 if (store.Read(commandKey, "") != "\"" + full + "\" --convert-menu " + format + " --files \"%1\"") return false;
                 if (store.Read(commandKey, ContextMenuNext.OwnerValue) != blueprint.MenuId) return false;
-                string icon = store.Read(verb, "Icon") ?? "";
-                string expectedIcon = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(full)!, ContextMenuNext.IconFileName(format)));
-                if (!icon.Equals(expectedIcon, StringComparison.OrdinalIgnoreCase)) return false;
-                if (!icon.EndsWith("-premium-v2.ico", StringComparison.OrdinalIgnoreCase)) return false;
+                if (!string.IsNullOrEmpty(store.Read(verb, "Icon"))) return false;
                 if (store.Read(verb, "MUIVerb") != "Converti in " + format) return false;
                 if (store.Read(verb, ContextMenuNext.OwnerValue) != blueprint.MenuId) return false;
                 if (!MenuConversion.TryParse(["--convert-menu", format, "--files", @"C:\Documenti\nota" + blueprint.Extension], out var request, out _)) return false;
@@ -4567,48 +4622,28 @@ internal static class InputTests
         if (!PrepareDocumentLab("doc-text", out string directory, out string exe)) return false;
         try
         {
-            File.Delete(Path.Combine(directory, "flix-menu-pdf-premium-v2.ico"));
             var store = new MemoryRegistryStore();
             int code = RunDocumentCommand([ContextMenuNext.InstallDocumentsCommand], exe, store, pandoc, out string error);
-            DocumentExpect(code == 0 && error.Length == 0 && DocumentMenusMatch(store, exe, pandoc, 64, 146, 0), error);
-            DocumentExpect(!store.KeyExists(ContextMenuNext.DocumentParentKeyFor(".md") + @"\shell\pdf"), "PDF senza LibreOffice");
-            string before = store.Export();
-            var touch = new TouchRegistry();
-            int blocked = RunDocumentCommand([ContextMenuNext.InstallDocumentsCommand], exe, touch, office, out string blockedError);
-            return blocked == 1
-                && touch.Calls == 0
-                && blockedError.Contains("Icone non disponibili", StringComparison.Ordinal)
-                && store.Export() == before;
+            DocumentExpect(code == 0 && error.Length == 0 && DocumentMenusMatch(store, exe, office, 96, 210, 0), error);
+            DocumentExpect(store.KeyExists(ContextMenuNext.DocumentParentKeyFor(".md") + @"\shell\pdf"), "catalogo visibile include PDF");
+            DocumentExpect(!ContextMenuNext.PlanDocumentMenus(pandoc).Any(plan => plan.Formats.Contains("PDF")), "runtime senza LibreOffice");
+            return true;
         }
         finally { DeleteLab(directory); }
     }
 
-    static bool DocumentPandocAbsentNoWrite(ContextMenuCatalog.EngineSnapshot absent, ContextMenuCatalog.EngineSnapshot office)
+    static bool DocumentFullCatalogWithoutPandoc(ContextMenuCatalog.EngineSnapshot absent, ContextMenuCatalog.EngineSnapshot office)
     {
         if (!PrepareDocumentLab("doc-no-pandoc", out string directory, out string exe)) return false;
         try
         {
-            DocumentExpect(ContextMenuNext.PlanDocumentMenus(absent).Length == 0, "piano");
+            DocumentExpect(ContextMenuNext.PlanDocumentMenus(absent).Length == 0, "piano runtime");
             DocumentExpect(ContextMenuNext.PlanDocumentMenus(office).Length == 10, "piano pieno");
-            var sentinel = new MemoryRegistryStore();
-            sentinel.Write(ContextMenuPreview.OriginalMenuKey, "", LegacyIdentity.OriginalMenuVerb);
-            string before = sentinel.Export();
-            bool threw = false;
-            try { ContextMenuNext.InstallDocumentMenus(exe, absent, sentinel); }
-            catch (IOException ex)
-            {
-                threw = ex.Message.Contains("Pandoc assente", StringComparison.Ordinal)
-                    && ex.Message.Contains("Nessuna chiave è stata scritta", StringComparison.Ordinal)
-                    && !ex.Message.Contains("Icone non disponibili", StringComparison.Ordinal)
-                    && !ex.Message.Contains("non è atomica", StringComparison.Ordinal);
-            }
-            DocumentExpect(threw && sentinel.Export() == before, "installazione senza Pandoc");
-            var touch = new TouchRegistry();
-            int code = RunDocumentCommand([ContextMenuNext.InstallDocumentsCommand], exe, touch, absent, out string error);
-            return code == 1
-                && touch.Calls == 0
-                && error.Contains("Pandoc assente", StringComparison.Ordinal)
-                && error.Contains("Nessuna chiave è stata scritta", StringComparison.Ordinal);
+            var store = new MemoryRegistryStore();
+            int code = RunDocumentCommand([ContextMenuNext.InstallDocumentsCommand], exe, store, absent, out string error);
+            return code == 0
+                && error.Length == 0
+                && DocumentMenusMatch(store, exe, office, 96, 210, 0);
         }
         finally { DeleteLab(directory); }
     }
@@ -5022,6 +5057,175 @@ internal static class InputTests
                 && previewBefore.Formats.SequenceEqual(ContextMenuPreview.CreatePlan(exe, absent).Formats);
         }
         finally { DeleteLab(directory); }
+    }
+
+    static void AddPathGuardChecks(Dictionary<string, bool> checks)
+    {
+        string root = Path.Combine(Path.GetTempPath(), "flix-sechf01-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        string? previous = PathGuard.Checkpoint == null ? null : "set";
+        try
+        {
+            string nested = Path.Combine(root, "cartella annidata", "ελληνικά [quadre]");
+            Directory.CreateDirectory(nested);
+            byte[] png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==");
+            string photo = Path.Combine(nested, "foto immagine.png");
+            File.WriteAllBytes(photo, png);
+            bool ordinary = false;
+            try { PathGuard.Validate(photo); ordinary = true; }
+            catch (PathGuard.Rejection) { }
+            checks["sechf01_ordinary_nested_unicode_brackets"] = ordinary;
+            bool ads = false;
+            try { PathGuard.Validate(photo + ":Zone.Identifier"); }
+            catch (PathGuard.Rejection ex) { ads = ex.Reason == PathGuard.Reason.Lexical; }
+            checks["sechf01_ads_rejected"] = ads;
+            bool dots = false;
+            try { PathGuard.Validate(Path.Combine(root, "..", "foto.png")); }
+            catch (PathGuard.Rejection ex) { dots = ex.Reason == PathGuard.Reason.Lexical; }
+            checks["sechf01_dotdot_rejected"] = dots;
+            bool device = false;
+            try { PathGuard.Validate(Path.Combine(root, "CON.txt")); }
+            catch (PathGuard.Rejection ex) { device = ex.Reason == PathGuard.Reason.Lexical; }
+            checks["sechf01_device_rejected"] = device;
+
+            string real = Path.Combine(root, "reale");
+            Directory.CreateDirectory(real);
+            byte[] keepBytes = [1, 2, 3, 4];
+            string keep = Path.Combine(real, "KEEP.txt");
+            File.WriteAllBytes(keep, keepBytes);
+            File.WriteAllBytes(Path.Combine(real, "sorgente.png"), png);
+            string link = Path.Combine(root, "collegamento");
+            bool junction = RunCmd("mklink /J \"" + link + "\" \"" + real + "\"") == 0;
+            checks["sechf01_junction_created"] = junction;
+            if (junction)
+            {
+                string via = Path.Combine(link, "sorgente.png");
+                bool rejected = false;
+                try { PathGuard.Validate(via); }
+                catch (PathGuard.Rejection ex) { rejected = ex.Reason == PathGuard.Reason.Reparse && ex.Message == PathGuard.ReparseMessage; }
+                checks["sechf01_ancestor_junction_rejected"] = rejected;
+                bool prepared = MenuConversion.TryPrepare(new MenuConversion.Request("JPG", via), new ContextMenuCatalog.EngineSnapshot(false, false, false), out _, out string menuError);
+                checks["sechf01_menu_junction_message"] = !prepared && menuError == PathGuard.ReparseMessage;
+                int before = Directory.GetFiles(real).Length;
+                var blocked = ConversionEngine.Convert([via], ["JPG"], CancellationToken.None).GetAwaiter().GetResult();
+                bool noOutput = !File.Exists(Path.Combine(real, "sorgente.converted.jpg")) && !Directory.EnumerateFiles(real, "*.jpg").Any();
+                checks["sechf01_junction_conversion_blocked"] = blocked.Count == 1 && blocked[0].Outputs.Length == 0 && !string.IsNullOrWhiteSpace(blocked[0].Error) && noOutput && File.ReadAllBytes(keep).SequenceEqual(keepBytes) && Directory.GetFiles(real).Length == before;
+                RunCmd("rmdir \"" + link + "\"");
+            }
+
+            string sourceClass = "C";
+            int opened = 0, closed = 0;
+            using (var session = PathGuard.Open(photo))
+            {
+                int walks = session.PathWalks;
+                session.Recheck();
+                var probe = session.ProbeCompatibility(nested);
+                checks["sechf01_recheck_walks_path"] = session.PathWalks > walks;
+                checks["sechf01_share_read_compatible"] = probe.ReadOpenSucceeded;
+                checks["sechf01_share_delete_blocked"] = probe.DeleteOpenBlocked;
+                checks["sechf01_staging_create_while_held"] = probe.DirectoryCreateSucceeded;
+                string displaced = photo + ".spostato";
+                bool moved = false;
+                try { File.Move(photo, displaced); moved = true; }
+                catch (IOException) { }
+                bool detected = false;
+                try { session.Recheck(); }
+                catch (PathGuard.Rejection) { detected = true; }
+                bool sameBytes = session.ReadAllBytes().SequenceEqual(png);
+                sourceClass = !moved && sameBytes && !detected ? "A" : moved && detected ? "B" : "C";
+                checks["sechf01_source_bytes_unchanged"] = sameBytes;
+                if (moved)
+                {
+                    session.ReleaseAll();
+                    try { File.Move(displaced, photo); } catch (IOException) { }
+                }
+                opened = session.HandlesOpened;
+                session.Dispose();
+                closed = session.HandlesClosed;
+            }
+            checks["sechf01_source_replacement_not_c"] = sourceClass is "A" or "B";
+            checks["sechf01_handles_released"] = opened > 0 && closed == opened;
+
+            using (var session = PathGuard.Open(photo))
+            {
+                session.ReleaseAll();
+                string displaced = photo + ".spostato2";
+                File.Move(photo, displaced);
+                File.WriteAllBytes(photo, [7, 7, 7, 7]);
+                bool detected = false;
+                try { session.Recheck(); }
+                catch (PathGuard.Rejection ex) { detected = ex.Reason == PathGuard.Reason.Identity; }
+                checks["sechf01_replacement_detected_after_release"] = detected;
+                File.Delete(photo);
+                File.Move(displaced, photo);
+            }
+
+            string ancestorClass = "C";
+            using (var session = PathGuard.Open(photo))
+            {
+                string parent = Path.GetDirectoryName(photo)!;
+                string away = parent + "-spostata";
+                bool moved = false;
+                try { Directory.Move(parent, away); moved = true; }
+                catch (IOException) { }
+                bool detected = false;
+                try { session.Recheck(); }
+                catch (PathGuard.Rejection) { detected = true; }
+                ancestorClass = !moved && !detected ? "A" : moved && detected ? "B" : "C";
+                if (moved)
+                {
+                    session.ReleaseAll();
+                    try { Directory.Move(away, parent); } catch (IOException) { }
+                }
+            }
+            checks["sechf01_ancestor_replacement_not_c"] = ancestorClass is "A" or "B";
+
+            string jobClass = "";
+            PathGuard.Checkpoint = (session, name) =>
+            {
+                if (name != "before-read" || jobClass.Length != 0) return;
+                string? job = Directory.GetDirectories(nested, ".flix-job-*").FirstOrDefault();
+                if (job == null) { jobClass = "C"; return; }
+                string away = job + "-away";
+                bool moved = false;
+                try { Directory.Move(job, away); moved = true; }
+                catch (IOException) { }
+                bool detected = false;
+                try { session.Recheck(); }
+                catch (PathGuard.Rejection) { detected = true; }
+                jobClass = !moved && !detected ? "A" : moved && detected ? "B" : "C";
+                if (moved)
+                {
+                    try { Directory.Move(away, job); } catch (IOException) { }
+                }
+            };
+            var positive = ConversionEngine.Convert([photo], ["JPG"], CancellationToken.None).GetAwaiter().GetResult();
+            string produced = Path.Combine(nested, "foto immagine.converted.jpg");
+            checks["sechf01_job_replacement_not_c"] = jobClass is "A" or "B";
+            checks["sechf01_positive_png_jpg"] = positive.Count == 1 && positive[0].Error == null && File.Exists(produced) && File.ReadAllBytes(photo).SequenceEqual(png);
+            if (File.Exists(produced)) File.Delete(produced);
+            _ = previous;
+        }
+        finally
+        {
+            PathGuard.Checkpoint = null;
+            try { Directory.Delete(root, true); }
+            catch (IOException) { }
+        }
+    }
+
+    static int RunCmd(string arguments)
+    {
+        using var process = Process.Start(new ProcessStartInfo("cmd.exe", "/c " + arguments)
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true
+        });
+        if (process == null) return 1;
+        process.WaitForExit();
+        return process.ExitCode;
     }
 
     static bool ThrowsIo(Action action)

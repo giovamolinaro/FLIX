@@ -1,0 +1,13 @@
+{
+  "schema": "flix-explorer-context-menu/1",
+  "fv020_extensionClasses": {
+    "msixDesktop6RegistryRejected": "MakeAppx 10.0.26100 rifiuta Category windows.registry nel manifesto testato (C00CE169).",
+    "mitigation": "Fragment registry conservato in scripts/packaging/extension-registry.fragment.xml per eventuale bootstrapper; desktop5 ItemType resta nel manifesto per 40 estensioni."
+  },
+  "ux03_primaryMenuAutoEnable": {
+    "supported": false,
+    "reason": "Windows 11 non espone un'API ufficiale per forzare la visibilità nel menu contestuale principale senza modifiche non documentate al Registro di Esplora file.",
+    "reference": "https://blogs.windows.com/windows-insider/2026/08/17/improving-file-explorer-context-menu-faster-simpler-and-more-customizable/",
+    "mitigation": "All'installazione MSIX mostrare una guida una tantum: Impostazioni → Personalizza menu contestuale → attivare FLIX nel menu principale. La preferenza dell'utente è preservata negli aggiornamenti."
+  }
+}

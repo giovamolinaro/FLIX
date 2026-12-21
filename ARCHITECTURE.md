@@ -1,16 +1,18 @@
 # Architettura tecnica attuale
 
-Questo documento descrive l’architettura **implementata** nell’albero di lavoro del branch `sviluppo-personalizzato`, dopo M6 e dopo il rebranding FLIX. L’ultimo commit resta `6d6a16e`. Il rebranding non è committato.
+Questo documento descrive l’architettura **implementata** nell’albero di lavoro del branch `sviluppo-personalizzato`, dopo M6 e dopo il rebranding FLIX. Il commit di consolidamento è `6599ca5713199f06ac3b628d37d5af0b05e7e209`.
 
-**FLIX** è l'unica identità del prodotto in questo albero: assembly `Flix`, eseguibile `Flix.exe`, progetto `src/Flix/Flix.csproj`, namespace `Flix`, menu **Converti con FLIX**. Non è una release distribuita. Il repository remoto si chiama ancora `FLIP`. Il pacchetto storico **FLIP 0.5.1** e le release upstream su `thetinyfoundry/FLIP` conservano il nome con cui sono state pubblicate. I letterali necessari a riconoscere le chiavi precedenti stanno solo in `LegacyIdentity`.
+**FLIX** è l'unica identità del prodotto in questo albero: assembly `Flix`, eseguibile `Flix.exe`, progetto `src/Flix/Flix.csproj`, namespace `Flix`, menu **Converti con FLIX**. Non è una release distribuita. Il repository remoto è `giovamolinaro/FLIX`. La cartella locale è `PROGETTI CURSOR\FLIX`. La rinomina GitHub e quella locale sono concluse. Il pacchetto storico **FLIP 0.5.1** e le release upstream su `thetinyfoundry/FLIP` conservano il nome con cui sono state pubblicate. I letterali necessari a riconoscere le chiavi precedenti stanno solo in `LegacyIdentity`.
 
-Il documento di direzione è [docs/FINAL-ARCHITECTURE.md](docs/FINAL-ARCHITECTURE.md). La sequenza delle fasi è in [ROADMAP.md](ROADMAP.md). Le decisioni approvate sono in [TECHNICAL_DECISIONS.md](TECHNICAL_DECISIONS.md). M7 non è descritta qui come codice esistente.
+Il documento di direzione è [docs/FINAL-ARCHITECTURE.md](docs/FINAL-ARCHITECTURE.md). La sequenza delle fasi è in [ROADMAP.md](ROADMAP.md). Le decisioni approvate sono in [TECHNICAL_DECISIONS.md](TECHNICAL_DECISIONS.md).
+
+**Distribuzione (G-220, solo direzione — non implementata come primaria):** strategia approvata **Full MSIX** con profilo manifest **Isolation A** (COM + menu moderno desktop4/desktop5, `runFullTrust`, virtualizzazione MSIX predefinita). Installazione, aggiornamento e rimozione target sul deployment Windows. Evidenze di fattibilità: STEP 219 su identità LAB (`Flix.FullMsix.IsolationA.Lab219`). Il codice descritto nelle sezioni seguenti resta prevalentemente su registrazione HKCU, layout Inno/M7 e script sparse/Inno ancora presenti nell'albero.
 
 Il progetto è un eseguibile Windows x64, `net10.0-windows`, WPF e Windows Forms (`src/Flix/Flix.csproj`). Il valore `Version` nel progetto è `0.5.1`: è il timbro di versione di questo fork, allineato alla base storica FLIP 0.5.1. Non è la release upstream FLIP v0.6.1 AURA Edition e non è una GitHub Release di questo branch. Vedi [docs/PUBLICATION-STATUS.md](docs/PUBLICATION-STATUS.md).
 
 ## 1. Scopo e perimetro
 
-Il perimetro è il codice in `src/Flix` nell'albero di lavoro. L'ultimo commit resta `6d6a16e`; la rinomina non è committata.
+Il perimetro è il codice in `src/Flix` nell'albero di lavoro. Il commit di consolidamento è `6599ca5713199f06ac3b628d37d5af0b05e7e209`. La rinomina del repository e della cartella locale è conclusa. FLIX-FINAL-VALIDATION resta aperta fino al collaudo FlipLab. M7 di laboratorio (Setup Manager Inno/sparse) è **implementata** nell'albero con collaudi storici documentati; **non** è qualificata come distribuzione pubblica primaria (**Full MSIX** approvato con G-220, produzione ancora aperta).
 
 Sono descritti:
 
@@ -21,7 +23,7 @@ Sono descritti:
 - il ciclo di vita del processo dopo M6;
 - i test presenti e i perimetri di collaudo già registrati.
 
-Restano fuori da questo documento il Setup Manager di M7 e qualunque installer.
+Il dettaglio del Setup Manager M7 di laboratorio e del target Full MSIX è in [ROADMAP.md](ROADMAP.md) e [docs/FINAL-ARCHITECTURE.md](docs/FINAL-ARCHITECTURE.md). Questo documento non duplica ogni perimetro di collaudo installer.
 
 ## 2. Stato dell’architettura nell’albero di lavoro
 
@@ -34,10 +36,11 @@ Restano fuori da questo documento il Setup Manager di M7 e qualunque installer.
 | M5.4, menu audio e video | Implementato (`--install-context-menu-audio-video`): 8 estensioni audio, 7 estensioni video, 86 comandi di destinazione, installazione condizionata a FFmpeg |
 | M5.5, menu documenti | Implementato (`--install-context-menu-documents`). Senza Pandoc il piano non viene scritto |
 | Collaudo M5.4.6 e collaudo Esplora file M6 | PASS nei perimetri della sezione 9 |
-| M7 | Non iniziata |
+| M7 Setup / Inno (laboratorio) | Parziale nell'albero (`Setup.ps1`, `SetupManagerCore`, packaging sparse) |
+| Full MSIX produzione (G-220) | **Non implementato** come percorso primario qualificato |
 | Host, ruota, tray, gesture, avvio automatico, mutex e named pipe | Assenti dal processo. `Program.Main` non avvia un host |
 
-I menu sono registrati da `Flix.exe`. La procedura di installazione finale prevista per M7 non esiste. Gli script di installazione ritirati non sono in questo albero: sono archiviati fuori dal repository e non installano FLIX.
+I menu sono registrati da `Flix.exe`. Il pacchetto **Full MSIX** di produzione e la qualificazione **PUBLIC_RELEASE** non sono realizzati; restano script Inno/sparse e setup M7 di laboratorio nell'albero. Gli script di installazione ritirati non sono in questo albero: sono archiviati fuori dal repository e non installano FLIX.
 
 ## 3. Componenti principali e responsabilità
 
@@ -61,7 +64,7 @@ L’ingresso è `Program.Main` (`src/Flix/Program.cs`). I comandi di menu, antep
 
 ## 4. Flusso operativo dei menu contestuali
 
-La voce padre registrata dai menu definitivi ha `MUIVerb` **Converti con FLIX** e l’icona `flix-xf.ico` accanto all’eseguibile. Il padre non contiene un comando che avvia `Flix.exe`. `ExtendedSubCommandsKey` è un valore stringa che punta all’albero `shell` dello stesso menu, oppure all’albero canonico nel caso degli alias. Ogni destinazione è un verbo figlio con la propria icona premium-v2, `MultiSelectModel=Single`, `NeverDefault` e comando:
+La voce padre che i comandi M5 scrivono nel Registro ha `MUIVerb` **Converti con FLIX** e, nel contratto di installazione HKCU ancora implementato dal codice, il valore `Icon` punta a `flix-xf.ico` accanto a `Flix.exe` quando quell’asset è presente nel layout distribuito. Nell’albero corrente `src/Flix/flix-xf.ico` è eliminato e il branding padre resta **VERIFY — G-VIS-ICO**; non descrivere `flix-xf.ico` come asset corrente definitivamente approvato per PUBLIC_RELEASE. Il padre non contiene un comando che avvia `Flix.exe`. `ExtendedSubCommandsKey` è un valore stringa che punta all’albero `shell` dello stesso menu, oppure all’albero canonico nel caso degli alias. Ogni destinazione è un verbo figlio con la propria icona premium-v2, `MultiSelectModel=Single`, `NeverDefault` e comando:
 
 ```text
 "percorso\Flix.exe" --convert-menu FORMATO --files "%1"
@@ -136,17 +139,17 @@ Le destinazioni, distinte dalle estensioni sorgente, sono:
 
 L’installazione rifiuta il piano prima di scrivere se FFmpeg non è rilevato, se i menu non sono quindici o se manca un’icona premium. Pandoc e LibreOffice non aggiungono voci. La rimozione usa l’insieme massimo, con FFmpeg considerato presente, e non dipende dalle icone.
 
-Le icone richieste in installazione sono quelle dei formati destinazione: `MP3`, `WAV`, `FLAC`, `OGG`, `M4A`, `AAC`, `MP4`, `MKV`, `WEBM`, `AVI`, `MOV`. Il nome file è `flix-menu-<formato>-premium-v2.ico`, nella cartella di `Flix.exe`. Il menu padre usa in più `flix-xf.ico`.
+Le icone richieste in installazione sono quelle dei formati destinazione: `MP3`, `WAV`, `FLAC`, `OGG`, `M4A`, `AAC`, `MP4`, `MKV`, `WEBM`, `AVI`, `MOV`. Il nome file è `flix-menu-<formato>-premium-v2.ico`, nella cartella di `Flix.exe`. Il menu padre, nel contratto d’installazione M5, richiede in più il file `flix-xf.ico` accanto a `Flix.exe` (rebranding storico); branding padre per il prodotto finale ancora **VERIFY**, non un asset XF approvato nell’albero corrente.
 
 `MediaTools.Convert` invoca FFmpeg sul file sorgente verso lo staged del job, con timeout di 10 minuti.
 
 ### Motori esterni
 
-Il codice cerca i binari. Non li dichiara come contenuto del pacchetto in `Flix.csproj` e questo documento non attribuisce loro una licenza.
+Il codice cerca i binari. Non li dichiara come contenuto del pacchetto in `Flix.csproj`. La build locale identificata di FFmpeg è GPL-3, non LGPL: vedi [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Non è inclusa finché manca il sorgente corrispondente.
 
 | Motore | Ruolo nel codice attuale | Ricerca implementata |
 |--------|--------------------------|----------------------|
-| FFmpeg | Obbligatorio per installare i menu audio e video e per eseguire quelle conversioni. Assente: il piano M5.4 è vuoto e l’installazione non scrive chiavi | `tools\ffmpeg.exe` accanto all’eseguibile; `tools\ffmpeg\ffmpeg.exe` risalendo fino a `Flix.csproj`; `PATH`; `%LOCALAPPDATA%\Flix\tools\`; `%LOCALAPPDATA%\Programs\Flix\tools\`; poi le cartelle precedenti dello stesso nome storico, solo per trovare un binario già presente; collegamento e pacchetti WinGet; `ffmpeg\bin\ffmpeg.exe` in Program Files |
+| FFmpeg | Obbligatorio per installare i menu audio e video e per eseguire quelle conversioni. Assente: il piano M5.4 è vuoto e l’installazione non scrive chiavi. Non è una dipendenza delle conversioni native. `scripts/Build.ps1` non lo copia. `scripts/Build.ps1 -MediaEngine` lo copia solo se l’eseguibile, il testo GPL-3 e il sorgente corrispondente sono presenti e verificati; altrimenti la pubblicazione di quella modalità si interrompe | `tools\ffmpeg.exe` accanto all’eseguibile; `tools\ffmpeg\ffmpeg.exe` risalendo fino a `Flix.csproj`; `PATH`; `%LOCALAPPDATA%\Flix\tools\`; `%LOCALAPPDATA%\Programs\Flix\tools\`; poi le cartelle precedenti dello stesso nome storico, solo per trovare un binario già presente; collegamento e pacchetti WinGet; `ffmpeg\bin\ffmpeg.exe` in Program Files |
 | Pandoc | Opzionale. Necessario alle conversioni documentali che passano da `DocumentTools.Convert`. Avviato con `--sandbox` e timeout di 120 secondi | `tools\pandoc.exe` accanto all’eseguibile; cartella `tools\pandoc\pandoc-3.12.1\pandoc.exe` individuata risalendo fino a `Flix.csproj`. Il numero è il percorso cercato dal sorgente, non una versione distribuita con FLIX |
 | LibreOffice | Opzionale. Serve per il PDF dei documenti che passano da `OfficePdf` (`soffice.com`, profilo temporaneo `Flix-LO-`, macro a livello 3). La pulizia del profilo sta nel `finally`; se fallisce viene solo registrata nel diario. `TXT` verso `PDF` e le immagini non lo usano | `LibreOffice\program\soffice.com` in Program Files o Program Files (x86) |
 
@@ -162,11 +165,11 @@ Prima della mutazione, `ContextMenuRegistryBackup.Capture` memorizza le chiavi d
 
 La rimozione percorre le chiavi dalla più profonda. Cancella una chiave solo se esiste, se il marcatore `FlixOwner` o il marcatore storico isolato in `LegacyIdentity` è quello del piano e se non ha sottochiavi. Una chiave altrui viene lasciata. Una chiave che conserva sottochiavi viene saltata. Il codice di uscita 0 di `ApplyImages`, `ApplyContent` e `ApplyMedia` indica che la procedura richiesta è terminata senza un’eccezione di Registro. Da solo non dimostra che tutte le chiavi del piano siano assenti.
 
-I comandi immagini, PDF/TXT/dati, audio/video e documenti rifiutano l’installazione insieme alla rimozione e rifiutano qualunque argomento aggiuntivo, senza scrivere. Accettano `Flix.exe` se la cartella è `%LOCALAPPDATA%\Programs\Flix`, se è il layout precedente `%LOCALAPPDATA%\Programs\Flip`, oppure se il percorso contiene il segmento `Flip-Lab`. Rifiutano `bin`, `obj`, una build temporanea non autorizzata e `dotnet Flix.dll`. Le icone delle destinazioni devono stare accanto a quell’eseguibile, essere ICO con i riquadri 16, 32, 48, 64, 128 e 256, e avere contrasto sui riquadri 16 e 32 (`ContextMenuPreview.IconIsValid`). L’icona del padre, `flix-xf.ico`, aggiunge il riquadro 24 e il contrasto a 16 e 24. Se un’icona manca, l’installazione termina prima della scrittura. Il segno bianco è tenue su sfondo chiaro; il file non è stato ricolorato.
+I comandi immagini, PDF/TXT/dati, audio/video e documenti rifiutano l’installazione insieme alla rimozione e rifiutano qualunque argomento aggiuntivo, senza scrivere. Accettano `Flix.exe` se la cartella è `%LOCALAPPDATA%\Programs\Flix`, se è il layout precedente `%LOCALAPPDATA%\Programs\Flip`, oppure se il percorso contiene il segmento `Flip-Lab`. Rifiutano `bin`, `obj`, una build temporanea non autorizzata e `dotnet Flix.dll`. Le icone delle destinazioni devono stare accanto a quell’eseguibile, essere ICO con i riquadri 16, 32, 48, 64, 128 e 256, e avere contrasto sui riquadri 16 e 32 (`ContextMenuPreview.IconIsValid`). Nel contratto legacy dei comandi M5, l’icona del padre è il file `flix-xf.ico` (riquadro 24 e contrasto a 16 e 24). Se un’icona richiesta manca nel layout distribuito, l’installazione termina prima della scrittura. Nei layout storici con asset presente, il monogramma registrato era il disegno approvato sul tema scuro, con corpo chiaro e contorno scuro; nell’albero corrente `src/Flix/flix-xf.ico` è eliminato e il branding padre resta **VERIFY — G-VIS-ICO**, non un asset XF approvato per PUBLIC_RELEASE. Un ICO registrato come valore `Icon` non cambia colore con il tema: il passaggio automatico al nero sul tema chiaro è un blocco architetturale, descritto in [ROADMAP.md](ROADMAP.md). I frame premium 16, 20 e 24 sono stati ridisegnati per il menu. Il controllo visivo in Esplora file resta aperto e non è un PASS.
 
 Il comando PNG M5.1 usa `ValidateRegistrableExecutable` e gli stessi controlli sulle icone premium, senza il vincolo aggiuntivo del percorso stabile o `Flip-Lab` imposto ai comandi M5.2, M5.3 e M5.4.
 
-Queste registrazioni sono il meccanismo sperimentale M5. Il Setup Manager di M7, con attivazione, riparazione e disinstallazione del prodotto, non è nel codice.
+Queste registrazioni sono il meccanismo sperimentale M5. Il Setup Manager di M7 è presente nel codice ed è stato collaudato nel rispettivo perimetro storico di laboratorio, con limiti e anomalie documentati. Inno/Sparse sono sospesi come strategia primaria; Full MSIX è la direzione approvata, non ancora qualificata per la produzione.
 
 Due registrazioni più vecchie restano distinte dai menu definitivi e non vengono cancellate dalla migrazione:
 
@@ -179,16 +182,16 @@ L’applicazione in esecuzione non registra un valore di avvio con Windows. Gli 
 
 `MenuProgressWindow` è una finestra senza bordo, centrata, titolo `FLIX — Conversione`, scheda 440×210. `ShowLive` la apre come finestra principale. `--preview-menu-progress` apre la stessa finestra in anteprima e non converte.
 
-`MenuProgressModel.View` segue la richiesta: indeterminato, percentuale misurata, successo, errore, annullamento, occupato. La percentuale mostrata durante il lavoro sta tra 1 e 99; il successo mostra 100%. Il pulsante Annulla cancella il `CancellationTokenSource` del job. In errore il dettaglio predefinito è che il file originale non è stato modificato. Se una conversione è già in corso nello stesso processo, la nuova richiesta non parte. Al successo il pulsante può aprire la cartella del risultato e un timer di circa 3,2 secondi chiude la finestra, rinviando la chiusura se il puntatore è sopra la scheda. `MenuProgressRouter.UsesBalloon` è falso. `OpensWheel` è falso. Non esiste una tray.
+`MenuProgressModel.View` segue la richiesta: indeterminato, percentuale misurata, successo, errore, annullamento, occupato. La percentuale mostrata durante il lavoro sta tra 1 e 99; il successo mostra 100%. Il pulsante Annulla cancella il `CancellationTokenSource` del job. In errore il dettaglio predefinito è che il file originale non è stato modificato. Se una conversione è già in corso nello stesso processo, la nuova richiesta non parte. Al successo il pulsante è «Chiudi». La finestra non apre una cartella e non si chiude da sola. Resta aperta finché l’utente preme Chiudi, Esc oppure chiude la finestra. Errore e annullamento si chiudono allo stesso modo, senza un timer. `MenuProgressRouter.UsesBalloon` è falso. `OpensWheel` è falso. Non esiste una tray.
 
 Il ciclo attuale, quando la voce di menu avvia FLIX, è:
 
 1. nasce il processo per quella richiesta;
 2. la finestra M4 esegue `ConversionEngine` per quel file e quel formato;
-3. la finestra si chiude al termine o su comando dell’utente;
+3. al successo la finestra resta aperta su 100% finché l’utente la chiude;
 4. il processo termina con la finestra. Non resta una tray.
 
-Il diario diagnostico sta in `%LOCALAPPDATA%\Flix\logs\events.jsonl`, con rotazione intorno a 2 MiB più un predecessore. Può contenere percorsi. `--evidence` sposta la cartella per i test. La cartella precedente `%LOCALAPPDATA%\Flip\logs` non viene eliminata.
+Il diario diagnostico sta in `%LOCALAPPDATA%\Flix\logs\events.jsonl`, con rotazione a 2 MiB più un predecessore. Può contenere percorsi. Nella build di laboratorio `--evidence` seleziona un'altra cartella, rifiutata in scrittura se il percorso non è confinabile. Nella build distribuita l'argomento è rifiutato prima di ogni effetto. La cartella precedente `%LOCALAPPDATA%\Flip\logs` non viene eliminata.
 
 ## 8. Componenti legacy
 
@@ -236,7 +239,7 @@ L’applicazione in esecuzione fa questo percorso:
 5. finestra di avanzamento M4;
 6. risultato e termine del processo.
 
-Restano fuori: il Setup Manager, il pacchetto installabile, la firma, la pubblicazione e il controllo visivo FlipLab dell’icona XF. Il repository remoto si chiama ancora FLIP. Due conversioni contemporanee sono due processi. Questo documento non aggiunge una coda condivisa.
+Restano fuori dalla **qualificazione PUBLIC_RELEASE**: pacchetto Full MSIX di produzione, firma produzione, canale distributivo e controllo visivo FlipLab delle icone (**G-VIS-ICO** VERIFY: stato file `flix-xf.ico` / `flix.ico` in evoluzione). Il Setup Manager M7 di laboratorio è nell'albero ma non sostituisce il deployment MSIX target. Il repository di questo fork è `giovamolinaro/FLIX`. Due conversioni contemporanee sono due processi. Questo documento non aggiunge una coda condivisa. FLIX-FINAL-VALIDATION resta aperta fino al collaudo FlipLab.
 
 ## 11. Fasi
 
@@ -245,16 +248,17 @@ Restano fuori: il Setup Manager, il pacchetto installabile, la firma, la pubblic
 | M5.5 | Menu contestuali dei documenti, con i motori disponibili | Implementata |
 | M5.6 | Collaudo funzionale | Il collaudo M6 copre cinque conversioni, annullamento, concorrenza e rimozione. Non ogni destinazione a mano |
 | M6 | Rimozione di ruota, tray, gesture, suoni, avvio automatico, host, mutex e IPC | Fatta nel processo |
-| Rebranding | `Flix.exe`, **Converti con FLIX**, `flix-xf.ico` sul menu padre | Implementato. Controllo visivo FlipLab non eseguito |
+| Rebranding | `Flix.exe`, **Converti con FLIX**; contratto storico menu padre con `flix-xf.ico` | Implementato nel codice M5/HKCU. Branding padre **VERIFY — G-VIS-ICO**. Controllo visivo FlipLab non eseguito |
 | FLIX-AUDIT | Inventario dell'albero di lavoro | Completata il 24 novembre 2026. Nessun commit |
 | FLIX-CLEAN | Rimozione degli output e archivio degli storici non necessari | Completata il 24 novembre 2026. Il laboratorio M552 locale è rimasto |
 | FLIX-IDENTITY | Identità operativa FLIX | Verificata. I letterali precedenti restano in `LegacyIdentity` e nei riferimenti storici |
-| FLIX-REPOSITORY | Rinomina del repository e della cartella | Non eseguita |
-| FLIX-FINAL-VALIDATION | Build isolata e suite | Eseguita. InputTests 175/175. ConversionTests 64 PASS, 22 FAIL senza Pandoc, 6 NON ESEGUITI senza LibreOffice |
+| FLIX-REPOSITORY | Rinomina del repository e della cartella | Conclusa. Remoto `giovamolinaro/FLIX`. Cartella `PROGETTI CURSOR\FLIX`. Commit `6599ca5` |
+| FLIX-FINAL-VALIDATION | Collaudo reale dell'identità | Aperta fino al collaudo FlipLab |
 | FLIX-CLEAN-FINALIZE | Hash completi del backup, archivio dei documenti e degli script ritirati, validazione con Pandoc già presente | InputTests 175/175 da `Flix.exe`. ConversionTests 107 PASS, 0 FAIL, 8 NON ESEGUITI. Nessun commit |
-| M7 | Setup Manager e pacchetto installabile | Non iniziata |
+| FLIX-UNIFIED-ICONS TASK 2.1 | 31 icone di destinazione unificate in `src/Flix/` | Integrate. Controllo visivo FlipLab non eseguito. Nessun commit |
+| M7 | Setup Manager (lab Inno/sparse) e target Full MSIX | Lab implementato e collaudato nel perimetro storico; Full MSIX produzione **non qualificato** |
 
-Le icone delle destinazioni sono `flix-menu-*-premium-v2.ico`. L’icona del padre è il monogramma XF bianco approvato.
+Le icone delle destinazioni sono le 31 `flix-menu-*-premium-v2.ico` della famiglia unificata (foglio bianco, orecchio triangolare, bordo nero, fascia colorata, sigla bianca, tre righe). Nel contratto di installazione M5 l’icona del padre è ancora `flix-xf.ico` (monogramma XF storico con corpo chiaro e contorno scuro quando l’asset è nel layout). Branding corrente: **VERIFY**; `src/Flix/flix-xf.ico` eliminato nell’albero di lavoro. Il collaudo visivo in Esplora file non è stato rifatto.
 
 ## 12. Riferimenti ai documenti ufficiali
 
@@ -265,4 +269,4 @@ Le icone delle destinazioni sono `flix-menu-*-premium-v2.ico`. L’icona del pad
 | [TECHNICAL_DECISIONS.md](TECHNICAL_DECISIONS.md) | Decisioni di piattaforma e sezione «Definitive product architecture (approved)» |
 | `src/Flix` | Comportamento effettivo descritto in questo file |
 
-Se il codice e un documento di direzione divergono, lo stato implementato è quello verificabile in `src/Flix` nell’albero di lavoro. La distribuzione resta M7.
+Se il codice e un documento di direzione divergono, lo stato implementato è quello verificabile in `src/Flix` nell’albero di lavoro. La strategia distributiva approvata è **Full MSIX** (G-220); M7 lab e Inno/sparse restano sospesi come primari.

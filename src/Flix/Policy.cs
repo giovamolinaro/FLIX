@@ -6,21 +6,40 @@ namespace Flix;
 internal static class Evidence
 {
     static readonly object Sync = new();
-    internal static string DirectoryPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Flix", "logs");
+    static string directoryPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Flix", "logs");
+    static bool suppressed;
+
+    internal static string DirectoryPath
+    {
+        get => directoryPath;
+        set
+        {
+            directoryPath = value ?? "";
+            suppressed = false;
+        }
+    }
+
+    internal static void Suppress()
+    {
+        suppressed = true;
+        directoryPath = "";
+    }
+
     internal static void Log(string name, object? detail = null)
     {
+        if (suppressed) return;
         try
         {
+            string line = JsonSerializer.Serialize(new { utc = DateTimeOffset.UtcNow, name, detail }, new JsonSerializerOptions { IncludeFields = true }) + Environment.NewLine;
             lock (Sync)
             {
-                Directory.CreateDirectory(DirectoryPath);
-                string path = Path.Combine(DirectoryPath, "events.jsonl");
-                if (File.Exists(path) && new FileInfo(path).Length >= 2 * 1024 * 1024) File.Move(path, path + ".previous", true);
-                File.AppendAllText(path, JsonSerializer.Serialize(new { utc = DateTimeOffset.UtcNow, name, detail }, new JsonSerializerOptions { IncludeFields = true }) + Environment.NewLine);
+                DiagnosticLog.TryAppend(directoryPath, line);
             }
         }
         catch (IOException) { }
         catch (UnauthorizedAccessException) { }
+        catch (ArgumentException) { }
+        catch (NotSupportedException) { }
     }
 }
 internal static class Policy
@@ -82,10 +101,7 @@ internal static class Policy
         try
         {
             foreach (var path in paths)
-            {
-                if (!Path.IsPathFullyQualified(path) || path.StartsWith(@"\\") || new DriveInfo(Path.GetPathRoot(path)!).DriveType == DriveType.Network || !File.Exists(path)) return [];
-                if ((File.GetAttributes(path) & (FileAttributes.Directory | FileAttributes.Offline | FileAttributes.ReparsePoint)) != 0) return [];
-            }
+                PathGuard.Validate(path);
         }
         catch (IOException) { return []; }
         catch (UnauthorizedAccessException) { return []; }

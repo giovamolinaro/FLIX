@@ -60,7 +60,6 @@ internal static class ContextMenuPreview
         {
             string verb = VerbKey(entry.TargetFormat);
             values.Add(new(verb, "MUIVerb", entry.Title));
-            values.Add(new(verb, "Icon", Path.GetFullPath(Path.Combine(directory, IconFileName(entry.TargetFormat)))));
             values.Add(new(verb, "MultiSelectModel", "Single"));
             values.Add(new(verb, "NeverDefault", ""));
             values.Add(new(verb, OwnerValue, PrototypeId));
@@ -72,8 +71,14 @@ internal static class ContextMenuPreview
 
     internal static void EnsureIcons(ContextMenuPlan plan)
     {
+        string? directory = Path.GetDirectoryName(plan.Executable);
+        if (string.IsNullOrWhiteSpace(directory))
+            throw new IOException("Percorso eseguibile assente.");
         foreach (string format in plan.Formats)
-            if (!IconIsValid(plan.Icon(format))) throw new IOException("Icona del menu di anteprima assente o non valida: " + plan.Icon(format));
+        {
+            string path = Path.GetFullPath(Path.Combine(directory, IconFileName(format)));
+            if (!IconIsValid(path)) throw new IOException("Icona del menu di anteprima assente o non valida: " + path);
+        }
     }
 
     internal static bool IconIsValid(string path)
@@ -323,6 +328,7 @@ internal sealed class RegistryValue
 internal sealed class MemoryRegistryStore : IRegistryStore
 {
     readonly Dictionary<string, Dictionary<string, string>> keys = new(StringComparer.OrdinalIgnoreCase);
+    readonly Dictionary<string, Dictionary<string, string>> valueKinds = new(StringComparer.OrdinalIgnoreCase);
 
     internal int KeyCount => keys.Count;
 
@@ -374,6 +380,43 @@ internal sealed class MemoryRegistryStore : IRegistryStore
             keys[path] = values;
         }
         values[name] = data;
+        if (!valueKinds.TryGetValue(path, out var kinds))
+        {
+            kinds = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            valueKinds[path] = kinds;
+        }
+        kinds[name] = UninstallRegistrySnapshotIo.KindString;
+    }
+
+    internal bool TryReadSnapshotValue(string path, string name, out InstallerTransaction.RegistryValueSnapshot snapshot)
+    {
+        if (!keys.TryGetValue(path, out var values) || !values.TryGetValue(name, out string? data))
+        {
+            snapshot = new InstallerTransaction.RegistryValueSnapshot();
+            return false;
+        }
+
+        string kind = UninstallRegistrySnapshotIo.KindString;
+        if (valueKinds.TryGetValue(path, out var kinds) && kinds.TryGetValue(name, out string? storedKind))
+            kind = storedKind;
+        snapshot = new InstallerTransaction.RegistryValueSnapshot { Name = name, Data = data, Kind = kind };
+        return true;
+    }
+
+    internal void WriteSnapshotValue(string path, string name, InstallerTransaction.RegistryValueSnapshot snapshot)
+    {
+        if (!keys.TryGetValue(path, out var values))
+        {
+            values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            keys[path] = values;
+        }
+        values[name] = snapshot.Data;
+        if (!valueKinds.TryGetValue(path, out var kinds))
+        {
+            kinds = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            valueKinds[path] = kinds;
+        }
+        kinds[name] = snapshot.Kind;
     }
 
     public void DeleteKey(string path)

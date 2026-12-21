@@ -1,6 +1,99 @@
 # Validation
 
+## Full MSIX — STEP 219 (feasibility, not PUBLIC_RELEASE)
+
+Consolidated under definitive **G-220** (STEP 220.2 = origin evidence only). **PASS** = fattibilità runtime su VM Win11 (Isolation A LAB), **not** product qualification.
+
+| Control | Result | Note |
+|---------|--------|------|
+| FFmpeg download (campione) | PASS | Acquisizione riuscita nel perimetro STEP 219 |
+| Conversion MP3 → WAV | PASS | Nel campione MSIX LAB |
+| Offline reuse | PASS | Riuso senza rete nel perimetro testato |
+| FFmpeg + settings after package update | PASS | Conservati dopo update |
+| Update 1.0.0.0 → 1.0.1.0 | PASS | **Sola** modifica versione manifest |
+| Uninstall — private data removal observed | PASS (sample) | **Non** approva politica dati definitiva (**G-ARCH-02** open) |
+| Source + converted user files preserved | PASS (sample) | Nel campione osservato |
+| TXT shown as 0 KB | Limit | Limite del collaudo, non prova contenuto |
+| Install / uninstall Isolation A | PASS | LAB identity `Flix.FullMsix.IsolationA.Lab219` |
+| Lab217 full manifest | FAIL | `0x80073CF6`; cause **not demonstrated** |
+| Modern context menu (sample) | PASS | Not **313/270/40** matrix — **full matrix re-qualification open** |
+| Windows 10 | NOT RUN | **G-OS-10** open |
+| Classic HKCU menu | NOT QUALIFIED | **G-MENU-C** open (classic menu; distinct from **O-02**) |
+| Pandoc / LibreOffice under Full MSIX | NOT QUALIFIED | **G-ENG-01** open |
+| Taskbar icon visual | FAIL (open) | **O-01** |
+| Main context menu auto-enable Win11 | Manual | Placement guide (O-02 scope) |
+| E.2 catalog 313/313 | PASS (historical baseline only) | Valid **only** for original E.2 baselines; **not** auto-transferred to Full MSIX |
+| STEP 216 original report gap | Documented | Lacuna non risolta qui |
+
+Historical installer gates unchanged: **MF03 BLOCKED**; **INST-03_A FAIL**; INST-03 B/C/D **NOT_RUN**. STEP 219 does not retroactively close them.
+
+## M7 FINAL closeout — 27 November 2026
+
+Laboratory `%USERPROFILE%\Documents\Flip-Lab\FLIX-M7-FINAL-HOTFIX-01-20261128`, build `build-6` (hotfix setup/launcher). Baseline `build-5` preserved. Report `RAPPORTO-M7-FINAL-HOTFIX-01.md`.
+
+Laboratory `%USERPROFILE%\Documents\Flip-Lab\FLIX-M7-FINAL-20261127`, build `build-5`. Report `RAPPORTO-M7-FINAL-CLOSEOUT.md`.
+
+- **InputTests + SetupTests:** 201 PASS, 0 FAIL (acquisizioni reali Pandoc/FFmpeg da staging lab, bootstrap .NET privato, catalogo abilitato).
+- **InputTests live (`FLIX_M7_LIVE_NETWORK=1`):** 201 PASS, 0 FAIL.
+- **ConversionTests retest** (`build-5-conversion-retest` with lab Pandoc): 115 PASS, 0 FAIL, 0 SKIP (LibreOffice system present).
+- **LibreOffice MSI install path:** NOT RUN (26.8.3.1 already installed).
+- **FlipLab interactive collaudo:** updated procedure; not run on `ITC-PC\ITC`.
+
+**M7 build-5:** `Flix.dll` SHA-256 `47118716AACCD39ED808DFC4DBFCA2F8FE1A59D0F7785A0D44130C2C1EB7F8F7`. `Flix.exe` unchanged `291B002360196D612AF21B613FE103EFEA85F6159FF10E0FD850A92670E9360B`.
+
+## M7 mandato B — 27 November 2026
+
+Laboratory `%USERPROFILE%\Documents\Flip-Lab\FLIX-M7-B-ENGINE-20261127`, build `build-4`. Report `RAPPORTO-M7-B-FINAL-IMPLEMENTATION.md`.
+
+- **InputTests + SetupTests:** 196 PASS, 0 FAIL (includes Engine Manager simulation, traversal ZIP rejection, catalog readiness).
+- **ConversionTests:** executed from lab build; full PASS not claimed when LibreOffice/FFmpeg absent locally.
+- **Setup.ps1** lab install with `-SkipRegistry`: PASS.
+- **PowerShell 7+:** NOT VERIFIED.
+- **FlipLab interactive collaudo:** prepared (`PROCEDURA-COLLAUDO-FLIPLAB.md`), not run on `ITC-PC\ITC`.
+
+**M7 build-4:** `Flix.dll` SHA-256 `78C3A62E141646D2E06D74BED0D3428BF16424F99E27BF89D949D2150588F42C`. `Flix.exe` unchanged vs baseline storica `291B002360196D612AF21B613FE103EFEA85F6159FF10E0FD850A92670E9360B`.
+
+## E.2.7–E.3 final qualification, 27 November 2026
+
+Laboratory `%USERPROFILE%\Documents\Flip-Lab\FLIX-E2-FINAL-QUALIFICATION-20261127`. Report `RAPPORTO-E27-E28-E3-FINAL.md`.
+
+Formal conversion catalog on collaudo baselines: **313/313 PASS** across five families (E.2.2 images 48/48, E.2.3 native 43/43, E.2.4 Pandoc 96/96, E.2.5 FFmpeg 86/86, E.2.6 Pandoc+LibreOffice 40/40). Consolidated inventory: `CONSOLIDATED-CATALOG-313.tsv` plus two naming probes not counted in 313.
+
+**E.2.7** reconciliation: `InputTests` on baseline **E.2.7-E27** build (Release x64 publish after XML hardening): exit 0, 0 FAIL reported. No real HKCU registry collaudo on `ITC-PC\ITC`. Explorer checks already demonstrated on FlipLab remain identified for future runs only.
+
+**Residual fix in E.2.7:** internal DTD in native XML (supplement S07) was accepted on D.4; corrected with `SafeXml` (DTD prohibited). S07 **PASS** after retest on E.2.7-E27. D.4 historical FAIL on S07 security intent preserved in lab evidence.
+
+**E.2.7-E27 build:** `Flix.dll` SHA-256 `F77E02523CFD5CF7C7896753F273830038C7AB2A513960C5CF7D3612B8866F9C`. D.4 `Flix.dll` remains `771584A310ED8174C6F1FB4F2795BA4BF700B75400D93E4EC6D32F662E219E67` for historical matrices unless a family is retested on E.2.7-E27.
+
+Supplementari E.2.3: S01–S10, S12–S14 PASS on E.2.3 baseline; S11 NOT_RUN; S07 security reconciled on E.2.7-E27; S05 YAML anchor remains an accepted parser limitation. Zip archive Pandoc: still dependency qualification, not conversion PASS.
+
+Publication binary: **NO-GO**. FLIX-INDEPENDENCE not started. *(Valore storico alla redazione di questa sezione: M7 lab non ancora avviata; E.2 closure era prerequisito di pianificazione.)*
+
 The sections from “Current: 0.4.0-beta.3” through “Release gate” are historical records. Each heading names the candidate, and the date where one was written. Those results are kept as recorded. “Current” in the first heading means current when that record was produced. It does not describe branch `sviluppo-personalizzato`, and this file does not declare a new public release. File names, project paths and registry value names inside those records are the names of the build that produced them. The current working tree is FLIX (`src/Flix/Flix.csproj`). **FLIP 0.5.1** is the documented historical base of this fork. It is not the latest upstream public release. See [docs/PUBLICATION-STATUS.md](docs/PUBLICATION-STATUS.md).
+
+## FLIX-UNIFIED-ICONS TASK 2.1, 25 November 2026
+
+Isolated Release build `%USERPROFILE%\Documents\PROGETTI CURSOR\FLIX-unified-icons-20261125`. Locked restore, `TreatWarningsAsErrors`, publish exit 0. The folder does not contain `tools\ffmpeg.exe`. Pandoc 3.12.1 was copied in after publish from the already checked local binary, SHA-256 `EB392D2661D35ABC597A6288A548CC82F6291B179DA28B24BC5A5D06C742D35D`. That copy is for the conversion suite. It is not a new download.
+
+InputTests from `Flix.exe`: 176 PASS, 0 FAIL. That count includes `menu_progress_close_without_timeout` and `menu_concurrent_processes`. It does not repeat the FlipLab Explorer run.
+
+ConversionTests from the same `Flix.exe`: 107 PASS, 0 FAIL, 8 not executed. The eight are `LibreOffice disponibile`, `testo italiano.converted.docx → PDF`, `testo italiano.converted.epub → PDF`, `esempio.md → PDF`, `esempio.html → PDF`, `esempio.html → PNG`, `documento.md → PDF`, and `PDF da cartella profonda conserva testo`.
+
+The 31 destination ICO files in the package match `branding/unified-prototypes/candidates/ico/` by SHA-256. `flix-xf.ico` is unchanged, SHA-256 `B0C4943DDCD39D10A0259A97EA213126447C2A5EE7AFB17432BCD84FE3B18452`. XML badge colour is `#B45309`. The Explorer visual check of the unified icons is not a pass. HKCU was not written by this run. *(Valore storico: M7 non ancora avviata.)*
+
+## FLIX-GRAPHICS-AND-PACKAGING-FIX, 25 November 2026
+
+Isolated Release build `%USERPROFILE%\Documents\PROGETTI CURSOR\FLIX-graphics-packaging-20261125`. Locked restore, `TreatWarningsAsErrors`, publish exit 0. The folder does not contain `tools\ffmpeg.exe`. Pandoc 3.12.1 was copied in after publish from the already checked local binary, SHA-256 `EB392D2661D35ABC597A6288A548CC82F6291B179DA28B24BC5A5D06C742D35D`. That copy is for the conversion suite. It is not a new download.
+
+InputTests from `Flix.exe`: 176 PASS, 0 FAIL. That count includes `menu_progress_close_without_timeout` and `menu_concurrent_processes`. It does not repeat the FlipLab Explorer run.
+
+ConversionTests from the same `Flix.exe`: 107 PASS, 0 FAIL, 8 not executed. The eight are `LibreOffice disponibile`, `testo italiano.converted.docx → PDF`, `testo italiano.converted.epub → PDF`, `esempio.md → PDF`, `esempio.html → PDF`, `esempio.html → PNG`, `documento.md → PDF`, and `PDF da cartella profonda conserva testo`. With FFmpeg on `PATH`, the suite also passed `tono.wav → MP3`, `tono.wav → FLAC`, `tono.wav → OGG`, and `MP3 → WAV produce RIFF WAVE`. Those checks found `C:\ffmpeg\bin\ffmpeg.exe`, the same SHA-256 as the validation binary. They do not show that the package itself contains FFmpeg.
+
+`scripts/Build.ps1 -MediaEngine` was run four times without publishing: missing bundle, missing corresponding source, source smaller than 1 MB, and a wrong SHA-256. Each stopped before `dotnet` and left no output folder. A compliant media package was not produced because the corresponding source of the GPL-3 build is not present.
+
+With `PATH` limited to `System32`, the same `Flix.exe --test-input --media-matrix-only` reported `ffmpeg=False` and `FFmpeg: (assente)`. Catalog negatives: 42 passed, 0 failed, 4 not executable because FFmpeg was absent. Real conversions in that run: 0. Exit code 0. No other FFmpeg copy was found under WinGet, Program Files, or the local Flix tool folders.
+
+The Explorer visual check of the redrawn icons is not a pass. HKCU was not written by this run. *(Valore storico: M7 non ancora avviata.)*
 
 ## Current: 0.4.0-beta.3
 
