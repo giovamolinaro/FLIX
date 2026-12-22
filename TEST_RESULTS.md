@@ -1,26 +1,29 @@
 # Validation
 
-## Stato corrente G-TST — decisione STEP 234 (registrata STEP 238, dicembre 2026)
+## Stato corrente G-TST — decisione STEP 234 (chiusura G-TST-01/02/03 STEP 243, dicembre 2026)
 
 **Decisione STEP 234:** **InputTests**, **SetupTests** e **ConversionTests** = suite **LAB** (host `FlixLabBuild=true` + **CI**). **`Flix.exe`** nel pacchetto Full MSIX **Isolation A LAB** = **SHIP** (`FlixLabBuild=false`). SHIP rifiuta `--test-input` e `--test-conversions` con **exit 2** e *Argomento non disponibile*. Collaudo del pacchetto installato come prodotto: argomenti LAB, `--convert-menu`, menu Esplora **Converti con FLIX**. InputTests e ConversionTests **non** nel pacchetto SHIP.
 
 | Controllo | Esito documentale |
 |-----------|-------------------|
-| G-TST-01 | **Aperto** |
-| G-TST-02 | **Aperto** |
-| G-TST-03 | **Aperto** |
+| G-TST-01 | **Chiuso** (STEP 243, perimetro STEP 234) |
+| G-TST-02 | **Chiuso** (STEP 243, perimetro STEP 234) |
+| G-TST-03 | **Chiuso** (STEP 243, perimetro STEP 234) |
 | G-TST-313 | **Aperto** — matrice **non eseguita** |
 | PUBLIC_RELEASE | **NO-GO** |
 
+**Perimetro:** **SetupTests.AddChecks** dentro **InputTests.Run**; placement **T20–T23** = **NOT_RUN** (pacchetto MSIX, fuori **G-TST-02**). CI: `--test-input` sì, `--test-conversions` no.
+
 | Evidenza | Dettaglio |
 |----------|-----------|
+| CI GitHub run 51041923227 | Commit `56b3fa1`; restore LAB, build LAB 0/0; `--test-input` successo |
 | CI GitHub run 51019096732 | Commit `40998e5`; restore e build LAB; `--test-input` successo |
 | STEP 235.2 | ConversionTests LAB host: **115** PASS, **0** FAIL, **0** SKIP; `evidence/step-235.2` |
 | STEP 236 | VM `FLIX-MSIX-VM`; `Flix.exe` `627B1CE31605344200D17FFAEE058E5465441CA919AAD6BA4263846321452604`; `--test-input` exit **2**; `--convert-menu` PDF OK (doppio avvio → PDF `(1)` + primo non sovrascritto) |
 | STEP 237 | Stesso `Flix.exe`; menu Esplora; `t237-source.txt` `174C3AB714CDD7D208CD00C80C9506C1585F771315A331E239125ABD314E328B` invariato; `t237-source.converted.pdf` `71FAD9999C5D10451BD4120EE3053AE73FEECAAB18CEF8618A4FC7A0890253E1`, 254287 byte; `PDF (1)` assente |
 | STEP 232.1 | Campione menu Esplora TXT → PDF, stesso pacchetto |
 
-STEP 238 non aveva modificato il master Flip-Lab `FLIX-ROADMAP.md`; **STEP 239** lo ha allineato. I gate restano **aperti**.
+**STEP 243:** chiusura documentale **G-TST-01**, **G-TST-02** e **G-TST-03** su revisione supervisore positiva (definizione STEP 234). **G-TST-313** resta **aperto**. Master Flip-Lab aggiornato nello stesso step.
 
 ## Full MSIX — STEP 219 (feasibility, not PUBLIC_RELEASE)
 

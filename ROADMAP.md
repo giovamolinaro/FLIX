@@ -78,7 +78,7 @@ Identificativi da recuperare nei rapporti locali (**non** inventare mapping o es
 
 Questa sezione **non** descrive codice o packaging MSIX di produzione già presenti nel repository. Il percorso implementato oggi include ancora script Inno/sparse e `Setup.ps1` (mandati M7 di laboratorio). Non avviare la macrofase 4+ senza mandato applicativo dedicato.
 
-## Stato corrente — decisione suite LAB vs SHIP (STEP 234, registrata STEP 238)
+## Stato corrente — decisione suite LAB vs SHIP (STEP 234; chiusura G-TST-01/02/03 STEP 243)
 
 **Decisione STEP 234 (approvata):** le suite **InputTests**, **SetupTests** e **ConversionTests** restano **LAB**: esecuzione su host con build `FlixLabBuild=true` e in **CI**. Il **`Flix.exe`** nel pacchetto **Full MSIX Isolation A LAB** è **SHIP** (`FlixLabBuild=false`). **Non** inserire InputTests né ConversionTests nel pacchetto SHIP.
 
@@ -86,21 +86,24 @@ Comportamento SHIP documentato: `--test-input` e `--test-conversions` sono **rif
 
 | Gate / rilascio | Stato |
 |-----------------|--------|
-| **G-TST-01** | **Aperto** |
-| **G-TST-02** | **Aperto** |
-| **G-TST-03** | **Aperto** |
+| **G-TST-01** | **Chiuso** (STEP 243, perimetro STEP 234) |
+| **G-TST-02** | **Chiuso** (STEP 243, perimetro STEP 234) |
+| **G-TST-03** | **Chiuso** (STEP 243, perimetro STEP 234) |
 | **G-TST-313** | **Aperto** — matrice **non eseguita** |
 | **PUBLIC_RELEASE** | **NO-GO** |
 
-**Evidenze revisionate (non chiudono i gate):**
+**Note perimetro collaudo (STEP 234):** **SetupTests.AddChecks** è invocato dentro **InputTests.Run** (`--test-input`). I placement **T20–T23** restano **NOT_RUN**, riservati al pacchetto MSIX, **fuori** da **G-TST-02**. La **CI** esegue `--test-input`, **non** `--test-conversions`; **ConversionTests** restano evidenza host **STEP 235.2**.
 
+**Evidenze (chiusura G-TST-01/02/03 registrata STEP 243; G-TST-313 resta aperto):**
+
+- **CI GitHub** run [51041923227](https://github.com/giovamolinaro/FLIX/actions/runs/51041923227) su commit `56b3fa1`: restore LAB, build LAB 0/0, `--test-input` con esito positivo.
 - **CI GitHub** run [51019096732](https://github.com/giovamolinaro/FLIX/actions/runs/51019096732) su commit `40998e5`: restore e build LAB, `--test-input` con esito positivo.
 - **STEP 235.2:** ConversionTests LAB su host — 115 PASS, 0 FAIL, 0 SKIP; evidenza `evidence/step-235.2`.
 - **STEP 236** (VM `FLIX-MSIX-VM`): `Flix.exe` SHA-256 `627B1CE31605344200D17FFAEE058E5465441CA919AAD6BA4263846321452604`; `--test-input` rifiutato exit 2; `--convert-menu` verso PDF riuscito (due PDF perché la conversione è partita due volte: il secondo è `(1)`, il primo non sovrascritto).
 - **STEP 237:** stesso hash `Flix.exe`; menu Esplora; `t237-source.txt` SHA-256 `174C3AB714CDD7D208CD00C80C9506C1585F771315A331E239125ABD314E328B` invariato; PDF `t237-source.converted.pdf` SHA-256 `71FAD9999C5D10451BD4120EE3053AE73FEECAAB18CEF8618A4FC7A0890253E1`, 254287 byte; `PDF (1)` assente.
 - **STEP 232.1:** campione precedente menu Esplora TXT → PDF sullo stesso pacchetto.
 
-Il master Flip-Lab `FLIX-ROADMAP.md` è stato allineato nello **STEP 239**. I gate **G-TST-01/02/03** restano **aperti**.
+Il master Flip-Lab `FLIX-ROADMAP.md` è stato allineato nello **STEP 239** e aggiornato nello **STEP 243** (chiusura **G-TST-01/02/03**). **G-TST-313** resta **aperto**.
 
 ## M5 — Menu contestuale e conversioni
 
