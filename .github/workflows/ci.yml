@@ -14,7 +14,7 @@ jobs:
         with:
           dotnet-version: '10.0.x'
       - name: Locked restore
-        run: dotnet restore src/Flix/Flix.csproj --locked-mode -r win-x64
+        run: dotnet restore src/Flix/Flix.csproj --locked-mode -r win-x64 -p:FlixLabBuild=true
       - name: Source and history privacy patterns
         shell: pwsh
         run: ./scripts/Audit-Repository.ps1
